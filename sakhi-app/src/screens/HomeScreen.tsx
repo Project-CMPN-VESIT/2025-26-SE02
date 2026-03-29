@@ -1,0 +1,283 @@
+import React from 'react';
+import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, ImageSourcePropType, TextStyle } from 'react-native';
+import { useAccessibilityStore } from '../store/accessibilityStore';
+import { useTranslation } from 'react-i18next';
+import { Colors } from '../constants/colors';
+import { Spacing, Typography } from '../constants/typography';
+import { Card } from '../components/Card';
+import { BilingualText } from '../components/BilingualText';
+import { useAuthStore } from '../store/authStore';
+import { MOCK_USER, MOCK_SCHEMES } from '../data/mockData';
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useNavigation } from '@react-navigation/native';
+import { CustomHeader } from '../components/CustomHeader';
+import { ProgressBar } from '../components/ProgressBar';
+
+export const HomeScreen = () => {
+  const { t: AppTranslations } = useTranslation();
+  const { user: AppUserIdentity } = useAuthStore();
+  const ScreenNavigation = useNavigation<any>();
+  const { fontScale: GlobalFontScale } = useAccessibilityStore();
+  
+  // Use mock user if guest or placeholder
+  const ActiveUserProfile = AppUserIdentity?.id === 'guest' ? MOCK_USER : AppUserIdentity || MOCK_USER;
+
+  const DynamicSectionTitle: TextStyle = {
+    fontSize: 20 * GlobalFontScale,
+    lineHeight: (20 * 1.5) * GlobalFontScale,
+  };
+
+  const DynamicInfoValue: TextStyle = {
+    fontSize: 22 * GlobalFontScale,
+  };
+
+  interface FeatureCardData {
+    id: string;
+    EnglishTitle: string;
+    HindiTitle: string;
+    icon: string;
+    color: string;
+    DisplayImage: ImageSourcePropType;
+    NavigationTarget: string;
+  }
+
+  const DashboardFeatures: FeatureCardData[] = [
+    { id: 'skills', EnglishTitle: 'Learn Skills', HindiTitle: 'कौशल सीखें', icon: 'book-outline', color: '#8B5CF6', DisplayImage: require('../../assets/images/skills.png'), NavigationTarget: 'Skills' },
+    { id: 'business', EnglishTitle: 'Start Business', HindiTitle: 'व्यवसाय शुरू करें', icon: 'briefcase-outline', color: '#F5A623', DisplayImage: require('../../assets/images/business.png'), NavigationTarget: 'Business' },
+    { id: 'health', EnglishTitle: 'Health & hygiene', HindiTitle: 'स्वास्थ्य और स्वच्छता', icon: 'heart-outline', color: '#FF6B6B', DisplayImage: require('../../assets/images/health.png'), NavigationTarget: 'Health' },
+    { id: 'community', EnglishTitle: 'Community', HindiTitle: 'समाज', icon: 'people-outline', color: '#2DB67D', DisplayImage: require('../../assets/images/community.png'), NavigationTarget: 'Community' },
+  ];
+
+  const FeatureCardComponent = ({ EnglishTitle, HindiTitle, DisplayImage, NavigationTarget }: { EnglishTitle: string, HindiTitle: string, DisplayImage: ImageSourcePropType, NavigationTarget: string }) => (
+    <Card 
+      onPress={() => ScreenNavigation.navigate(NavigationTarget)} 
+      style={styles.featureCard}
+    >
+      <View style={styles.featureContent}>
+        <Image source={DisplayImage} style={styles.featureImage} />
+        <View style={styles.featureOverlay}>
+          <LinearGradient 
+            colors={['transparent', 'rgba(0,0,0,0.8)']} 
+            style={styles.featureGradient}
+          />
+          <BilingualText 
+            textEn={EnglishTitle} 
+            textHi={HindiTitle} 
+            style={styles.featureTitle} 
+            hiStyle={styles.featureTitleHi}
+            showBoth
+          />
+        </View>
+      </View>
+    </Card>
+  );
+
+  const WelcomeBanner = () => (
+    <LinearGradient 
+      colors={['#FFAD60', '#FF6F61']} 
+      style={styles.banner} 
+      start={{x:0, y:0}} 
+      end={{x:1, y:1}}
+    >
+      <View style={styles.bannerTextContent}>
+        <Text style={styles.bannerGreeting}>{AppTranslations('Welcome')},</Text>
+        <Text style={styles.bannerName}>{ActiveUserProfile.profile?.fullName || 'Sakhi'}!</Text>
+        <Text style={styles.bannerSub}>{AppTranslations('Onboarding 1 Desc')}</Text>
+      </View>
+      <Image 
+        source={require('../../assets/images/profile.png')} 
+        style={styles.bannerImage}
+        resizeMode="cover"
+      />
+    </LinearGradient>
+  );
+
+  return (
+    <View style={styles.container}>
+      <CustomHeader EnglishTitle="Sakhi" HindiTitle="सखी" />
+      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+        <WelcomeBanner />
+
+        <View style={styles.content}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, DynamicSectionTitle]}>{AppTranslations('Get Started')}</Text>
+          </View>
+
+          <View style={styles.featureGrid}>
+            {DashboardFeatures.map((feature) => (
+              <FeatureCardComponent 
+                key={feature.id}
+                EnglishTitle={feature.EnglishTitle} 
+                HindiTitle={feature.HindiTitle} 
+                DisplayImage={feature.DisplayImage} 
+                NavigationTarget={feature.NavigationTarget}
+              />
+            ))}
+          </View>
+
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, DynamicSectionTitle]}>{AppTranslations('Your Progress')}</Text>
+          </View>
+
+          <View style={styles.statsRow}>
+            <Card style={styles.infographicCard}>
+              <View style={styles.infoIconBox}>
+                <Ionicons name="school-outline" size={24} color={Colors.primary} />
+              </View>
+              <Text style={[styles.infoValue, DynamicInfoValue]}>{ActiveUserProfile.progress?.skillsLearned || 0}</Text>
+              <Text style={styles.infoLabel}>{AppTranslations('Skills Learned')}</Text>
+              <ProgressBar progress={0.6} color={Colors.primary} style={styles.miniProgress} />
+            </Card>
+            <Card style={styles.infographicCard}>
+              <View style={styles.infoIconBox}>
+                <Ionicons name="cart-outline" size={24} color={Colors.secondary} />
+              </View>
+              <Text style={[styles.infoValue, DynamicInfoValue]}>{ActiveUserProfile.progress?.productsListed || 0}</Text>
+              <Text style={styles.infoLabel}>{AppTranslations('Products Listed')}</Text>
+              <ProgressBar progress={0.4} color={Colors.secondary} style={styles.miniProgress} />
+            </Card>
+          </View>
+
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, DynamicSectionTitle]}>{AppTranslations('Govt Schemes')}</Text>
+            <TouchableOpacity onPress={() => ScreenNavigation.navigate('Main', { screen: 'Schemes' })}>
+              <Text style={styles.viewAll}>{AppTranslations('View More')}</Text>
+            </TouchableOpacity>
+          </View>
+
+          {MOCK_SCHEMES.slice(0, 2).map((scheme) => (
+            <Card key={scheme.id} style={styles.schemeCard}>
+              <View style={styles.schemeContent}>
+                <View style={StyleSheet.flatten([styles.schemeIcon, { backgroundColor: scheme.color + '20' }])}>
+                  <Text style={{ fontSize: 24 }}>{scheme.icon}</Text>
+                </View>
+                <View style={{ flex: 1, marginLeft: Spacing.md }}>
+                  <BilingualText 
+                    textEn={scheme.name_en} 
+                    textHi={scheme.name_hi} 
+                    style={styles.schemeName}
+                    numberOfLines={1}
+                  />
+                  <Text style={styles.schemeDesc} numberOfLines={2}>
+                    {AppTranslations('Benefits')}: {scheme.benefit_hi}
+                  </Text>
+                </View>
+              </View>
+            </Card>
+          ))}
+        </View>
+        <View style={{ height: 40 }} />
+      </ScrollView>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: Colors.background },
+  banner: {
+    margin: Spacing.lg,
+    borderRadius: 24,
+    flexDirection: 'row',
+    height: 160,
+    overflow: 'hidden',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    backgroundColor: '#FF6F61',
+  },
+  bannerTextContent: {
+    flex: 1,
+    padding: Spacing.lg,
+    justifyContent: 'center',
+    zIndex: 1,
+  },
+  bannerGreeting: { fontSize: 14, color: 'rgba(255,255,255,0.8)', fontWeight: '600' },
+  bannerName: { fontSize: 24, color: Colors.white, fontWeight: '900', marginBottom: 4 },
+  bannerSub: { fontSize: 11, color: Colors.white, opacity: 0.9, lineHeight: 14 },
+  bannerImage: {
+    width: 140,
+    height: '110%',
+    position: 'absolute',
+    right: -20,
+    bottom: -10,
+    borderRadius: 70,
+    opacity: 0.9,
+  },
+  content: { paddingHorizontal: Spacing.lg, paddingBottom: 40 },
+  sectionHeader: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center',
+    marginBottom: Spacing.md,
+    marginTop: Spacing.xl,
+  },
+  sectionTitle: { fontSize: 20, fontWeight: '800', color: Colors.textPrimary },
+  featureGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginTop: 5,
+  },
+  featureCard: { 
+    width: '48%', 
+    marginBottom: Spacing.md, 
+    padding: 0, 
+    overflow: 'hidden', 
+    height: 150,
+    borderRadius: 24,
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+  },
+  featureContent: { width: '100%', height: '100%' },
+  featureImage: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
+  featureOverlay: { 
+    ...StyleSheet.absoluteFillObject, 
+    padding: Spacing.md, 
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  featureGradient: { ...StyleSheet.absoluteFillObject },
+  featureTitle: { 
+    fontSize: 16, 
+    fontWeight: '900', 
+    color: Colors.white, 
+    textAlign: 'center',
+    textShadowColor: 'rgba(0,0,0,0.5)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
+  },
+  featureTitleHi: { 
+    fontSize: 13, 
+    color: 'rgba(255,255,255,0.95)', 
+    textAlign: 'center',
+    marginTop: 4,
+    fontWeight: '600',
+  },
+  statsRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  infographicCard: { width: '48%', padding: Spacing.md, alignItems: 'center' },
+  infoIconBox: { 
+    width: 48, 
+    height: 48, 
+    borderRadius: 24, 
+    backgroundColor: 'rgba(255,255,255,0.9)', 
+    alignItems: 'center', 
+    justifyContent: 'center',
+    marginBottom: 8,
+    elevation: 2,
+  },
+  infoValue: { fontSize: 22, fontWeight: '900', color: Colors.textPrimary },
+  infoLabel: { fontSize: 11, color: Colors.textSecondary, marginBottom: 8, textAlign: 'center' },
+  miniProgress: { height: 4, width: '100%' },
+  viewAll: { fontSize: 12, color: Colors.primary, fontWeight: '700' },
+  schemeCard: { marginBottom: Spacing.sm },
+  schemeContent: { flexDirection: 'row', alignItems: 'center' },
+  schemeIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  schemeName: { fontWeight: Typography.fontWeightBold, fontSize: Typography.fontSizeBase },
+  schemeDesc: { fontSize: Typography.fontSizeXS, color: Colors.textSecondary, marginTop: 4 },
+});

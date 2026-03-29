@@ -1,0 +1,21 @@
+import api from './api';
+
+export const getPosts = async () => {
+  const response = await api.get('/community/posts');
+  return response.data;
+};
+
+export const createPost = async (content: string, imageUrl?: string) => {
+  const response = await api.post('/community/posts', { content, imageUrl });
+  return response.data;
+};
+
+export const likePost = async (id: string) => {
+  const response = await api.post(`/community/posts/${id}/like`);
+  return response.data;
+};
+
+export const addComment = async (postId: string, content: string) => {
+  const response = await api.post(`/community/posts/${postId}/comments`, { content });
+  return response.data;
+};

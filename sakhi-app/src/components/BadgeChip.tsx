@@ -1,0 +1,56 @@
+import React from 'react';
+import { View, Text, StyleSheet, ViewStyle, StyleProp } from 'react-native';
+import { Colors } from '../constants/colors';
+import { Spacing, Typography } from '../constants/typography';
+
+interface Props {
+  labelEn: string;
+  labelHi: string;
+  icon?: string;
+  color?: string;
+  style?: StyleProp<ViewStyle>;
+}
+
+export const BadgeChip: React.FC<Props> = ({ 
+  labelEn, 
+  labelHi, 
+  icon, 
+  color = Colors.secondary,
+  style 
+}) => {
+  return (
+    <View style={[styles.container, { backgroundColor: color + '20', borderColor: color }, style]}>
+      {icon && <Text style={styles.icon}>{icon}</Text>}
+      <View>
+        <Text style={[styles.text, { color }]}>{labelHi}</Text>
+        <Text style={[styles.subtext, { color }]}>{labelEn}</Text>
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: Spacing.borderRadiusFull,
+    borderWidth: 1,
+    marginRight: 8,
+    marginBottom: 8,
+    alignSelf: 'flex-start',
+  },
+  icon: {
+    fontSize: 16,
+    marginRight: 6,
+  },
+  text: {
+    fontSize: 12,
+    fontWeight: Typography.fontWeightBold,
+  },
+  subtext: {
+    fontSize: 10,
+    opacity: 0.8,
+  },
+});
