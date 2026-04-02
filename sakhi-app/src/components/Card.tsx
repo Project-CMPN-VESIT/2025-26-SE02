@@ -8,9 +8,13 @@ interface Props {
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
   noPadding?: boolean;
+  accessible?: boolean;
+  accessibilityRole?: string;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
 }
 
-export const Card: React.FC<Props> = ({ children, style, onPress, noPadding = false }) => {
+export const Card: React.FC<Props> = ({ children, style, onPress, noPadding = false, accessibilityLabel, accessibilityHint }) => {
   const Container = onPress ? TouchableOpacity : View;
 
   return (
@@ -22,6 +26,12 @@ export const Card: React.FC<Props> = ({ children, style, onPress, noPadding = fa
         !noPadding && styles.padding, 
         style
       ]}
+      {...(onPress ? {
+        accessible: true,
+        accessibilityRole: 'button',
+        accessibilityLabel: accessibilityLabel,
+        accessibilityHint: accessibilityHint,
+      } : {})}
     >
       {children}
     </Container>

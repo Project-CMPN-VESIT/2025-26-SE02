@@ -26,11 +26,25 @@ export const CustomHeader = ({ EnglishTitle, HindiTitle, ShowBackButton = false 
       <View style={styles.appBarContainer}>
         <View style={styles.leftButtonGroup}>
           {ShowBackButton ? (
-            <TouchableOpacity style={styles.iconButton} onPress={() => appNavigation.goBack()}>
+            <TouchableOpacity
+              style={styles.iconButton}
+              onPress={() => appNavigation.goBack()}
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel="Go back / वापस जाएं"
+              accessibilityHint="Returns to the previous screen / पिछली स्क्रीन पर वापस जाता है"
+            >
               <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
             </TouchableOpacity>
           ) : (
-            <TouchableOpacity style={styles.iconButton} onPress={toggleDrawer}>
+            <TouchableOpacity
+              style={styles.iconButton}
+              onPress={toggleDrawer}
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel="Open menu / मेनू खोलें"
+              accessibilityHint="Opens the navigation drawer / नेविगेशन ड्रॉअर खोलता है"
+            >
               <Ionicons name="menu" size={28} color={Colors.textPrimary} />
             </TouchableOpacity>
           )}
@@ -46,14 +60,28 @@ export const CustomHeader = ({ EnglishTitle, HindiTitle, ShowBackButton = false 
         </View>
 
         <View style={styles.rightButtonGroup}>
-          <TouchableOpacity style={styles.iconButton} onPress={toggleMagnifier}>
+          <TouchableOpacity
+            style={styles.iconButton}
+            onPress={toggleMagnifier}
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel={appFontScale > 1 ? 'Decrease font size / फौंट आकार घटाएं' : 'Increase font size / फौंट आकार बढ़ाएं'}
+            accessibilityHint="Toggles text magnification / पाठ विवर्धन टॉगल करता है"
+          >
             <Ionicons 
               name={appFontScale > 1 ? "search" : "search-outline"} 
               size={24} 
               color={appFontScale > 1 ? Colors.primary : Colors.textPrimary} 
             />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.iconButton} onPress={() => {}}>
+          <TouchableOpacity
+            style={styles.iconButton}
+            onPress={() => {}}
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel="Notifications / सूचनाएं"
+            accessibilityHint="View your notifications / अपनी सूचनाएं देखें"
+          >
             <Ionicons name="notifications-outline" size={24} color={Colors.textPrimary} />
           </TouchableOpacity>
         </View>

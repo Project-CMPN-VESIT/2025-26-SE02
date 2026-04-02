@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, SafeAreaView, Dimensions,
-  Image, TouchableOpacity, TextInput, Alert, ActivityIndicator,
+  Image, TouchableOpacity, TextInput, ActivityIndicator,
   KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
 import { Button } from '../../components/Button';
@@ -12,8 +12,11 @@ import { Spacing, Typography } from '../../constants/typography';
 import { LinearGradient } from 'expo-linear-gradient';
 import { login } from '../../services/auth.service';
 import { useNavigation } from '@react-navigation/native';
+import { scaledFont } from '../../utils/accessibility';
 
 const { width } = Dimensions.get('window');
+
+const PHONE_REGEX = /^[6-9]\d{9}$/;
 
 export const LoginScreen = () => {
   const { loginAsGuest: GuestLoginAction, login: storeLogin } = useAuthStore();
@@ -24,33 +27,51 @@ export const LoginScreen = () => {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [pin, setPin] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [phoneError, setPhoneError] = useState('');
+  const [pinError, setPinError] = useState('');
 
   const SwitchLanguageAction = () => {
     const nextLang = ActiveLanguageCode === 'hi' ? 'en' : 'hi';
     i18n.changeLanguage(nextLang);
   };
 
+  const validatePhone = (value: string) => {
+    if (!value.trim()) {
+      setPhoneError('Mobile number is required / मोबाइल नंबर आवश्यक है');
+    } else if (!PHONE_REGEX.test(value.trim())) {
+      setPhoneError('Enter a valid 10-digit Indian mobile number / मान्य 10-अंकीय मोबाइल नंबर दर्ज करें');
+    } else {
+      setPhoneError('');
+    }
+  };
+
+  const validatePin = (value: string) => {
+    if (!value.trim()) {
+      setPinError('PIN is required / पिन आवश्यक है');
+    } else if (value.trim().length !== 4) {
+      setPinError('PIN must be exactly 4 digits / पिन ठीक 4 अंकों का होना चाहिए');
+    } else {
+      setPinError('');
+    }
+  };
+
+  const isFormValid = PHONE_REGEX.test(phoneNumber.trim()) && pin.trim().length === 4;
+
   const handleLogin = async () => {
-    if (!phoneNumber.trim()) {
-      Alert.alert('Error', 'Please enter your mobile number.');
-      return;
-    }
-    if (!pin.trim()) {
-      Alert.alert('Error', 'Please enter your PIN.');
-      return;
-    }
+    validatePhone(phoneNumber);
+    validatePin(pin);
+    if (!isFormValid) return;
+
     try {
       setIsLoading(true);
       const user = await login(phoneNumber.trim(), pin.trim());
-      // auth.service.ts already saves accessToken + refreshToken to AsyncStorage
-      // Now update Zustand store — accessToken already set by auth.service, pass it through
       await storeLogin(user, user.accessToken ?? '');
     } catch (error: any) {
       const message =
         error?.response?.data?.message ||
         error?.response?.data?.error ||
         'Login failed. Please check your credentials.';
-      Alert.alert('Login Failed', message);
+      setPhoneError(message);
     } finally {
       setIsLoading(false);
     }
@@ -72,7 +93,14 @@ export const LoginScreen = () => {
         >
           <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
             <View style={styles.topBar}>
-              <TouchableOpacity style={styles.langToggle} onPress={SwitchLanguageAction}>
+              <TouchableOpacity
+                style={styles.langToggle}
+                onPress={SwitchLanguageAction}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel={ActiveLanguageCode === 'hi' ? 'Switch to English' : 'हिंदी में बदलें'}
+                accessibilityHint={ActiveLanguageCode === 'hi' ? 'Switches app language to English' : 'ऐप भाषा हिंदी में बदलती है'}
+              >
                 <Text style={styles.langToggleText}>
                   {ActiveLanguageCode === 'hi' ? 'English' : 'हिंदी'}
                 </Text>
@@ -89,6 +117,9 @@ export const LoginScreen = () => {
                     source={{ uri: 'https://cdn-icons-png.flaticon.com/512/4333/4333609.png' }}
                     style={styles.logo}
                     resizeMode="contain"
+                    accessible={true}
+                    accessibilityRole="image"
+                    accessibilityLabel="Sakhi app logo / सखी ऐप लोगो"
                   />
                 </LinearGradient>
               </View>
@@ -102,35 +133,43 @@ export const LoginScreen = () => {
                 <Text style={styles.loginSub}>{AppTranslations('onboarding1Desc')}</Text>
 
                 {/* Phone Number Input */}
-                <View style={styles.inputWrapper}>
+                <View style={[styles.inputWrapper, phoneError ? styles.inputError : null]}>
                   <TextInput
                     style={styles.input}
                     placeholder="Mobile Number / मोबाइल नंबर"
                     placeholderTextColor="#AAA"
                     keyboardType="phone-pad"
-                    maxLength={15}
+                    maxLength={10}
                     value={phoneNumber}
-                    onChangeText={setPhoneNumber}
+                    onChangeText={(v) => { setPhoneNumber(v); validatePhone(v); }}
                     autoComplete="tel"
                     returnKeyType="next"
+                    accessible={true}
+                    accessibilityLabel="Mobile number input / मोबाइल नंबर इनपुट"
+                    accessibilityHint="Enter your 10-digit Indian mobile number / अपना 10-अंकीय भारतीय मोबाइल नंबर दर्ज करें"
                   />
                 </View>
+                {phoneError ? <Text style={styles.errorText}>{phoneError}</Text> : null}
 
                 {/* PIN Input */}
-                <View style={styles.inputWrapper}>
+                <View style={[styles.inputWrapper, pinError ? styles.inputError : null]}>
                   <TextInput
                     style={styles.input}
-                    placeholder="PIN / पिन"
+                    placeholder="PIN / पिन (4 digits)"
                     placeholderTextColor="#AAA"
                     secureTextEntry
                     keyboardType="numeric"
-                    maxLength={6}
+                    maxLength={4}
                     value={pin}
-                    onChangeText={setPin}
+                    onChangeText={(v) => { setPin(v); validatePin(v); }}
                     returnKeyType="done"
                     onSubmitEditing={handleLogin}
+                    accessible={true}
+                    accessibilityLabel="PIN input / पिन इनपुट"
+                    accessibilityHint="Enter your 4-digit secure PIN / अपना 4-अंकीय सुरक्षित पिन दर्ज करें"
                   />
                 </View>
+                {pinError ? <Text style={styles.errorText}>{pinError}</Text> : null}
 
                 {/* Primary Login Button */}
                 <Button
@@ -138,8 +177,8 @@ export const LoginScreen = () => {
                   onPress={handleLogin}
                   variant="primary"
                   gradient={Colors.gradientAmber}
-                  style={styles.loginBtn}
-                  disabled={isLoading}
+                  style={[styles.loginBtn, !isFormValid && styles.disabledBtn]}
+                  disabled={isLoading || !isFormValid}
                 />
                 {isLoading && (
                   <ActivityIndicator
@@ -153,6 +192,10 @@ export const LoginScreen = () => {
                 <TouchableOpacity
                   style={styles.subtleLink}
                   onPress={() => navigation.navigate('Register')}
+                  accessible={true}
+                  accessibilityRole="button"
+                  accessibilityLabel="Create account / खाता बनाएं"
+                  accessibilityHint="Navigate to registration screen / पंजीकरण स्क्रीन पर जाएं"
                 >
                   <Text style={styles.subtleText}>
                     New here? Create Account / खाता बनाएं
@@ -167,7 +210,14 @@ export const LoginScreen = () => {
                 </View>
 
                 {/* Guest Login */}
-                <TouchableOpacity style={styles.guestBtn} onPress={GuestLoginAction}>
+                <TouchableOpacity
+                  style={styles.guestBtn}
+                  onPress={GuestLoginAction}
+                  accessible={true}
+                  accessibilityRole="button"
+                  accessibilityLabel="Continue as guest / अतिथि के रूप में जारी रखें"
+                  accessibilityHint="Skip login and browse as a guest / लॉगिन छोड़ें और अतिथि के रूप में ब्राउज़ करें"
+                >
                   <Text style={styles.guestBtnText}>
                     {AppTranslations('guestLogin') || 'Continue as Guest'}
                   </Text>
@@ -206,13 +256,13 @@ const styles = StyleSheet.create({
   },
   logo: { width: '60%', height: '60%' },
   appName: {
-    fontSize: 40,
+    fontSize: scaledFont(40),
     fontWeight: '900',
     color: Colors.textPrimary,
     letterSpacing: -1,
   },
   tagline: {
-    fontSize: Typography.fontSizeBase,
+    fontSize: scaledFont(Typography.fontSizeBase),
     color: Colors.textSecondary,
     opacity: 0.8,
     marginTop: 4,
@@ -232,13 +282,13 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   loginTitle: {
-    fontSize: Typography.fontSize2XL,
+    fontSize: scaledFont(Typography.fontSize2XL),
     fontWeight: Typography.fontWeightBold,
     color: Colors.textPrimary,
     marginBottom: 8,
   },
   loginSub: {
-    fontSize: Typography.fontSizeSM,
+    fontSize: scaledFont(Typography.fontSizeSM),
     color: Colors.textSecondary,
     marginBottom: Spacing.xl,
     lineHeight: 18,
@@ -251,17 +301,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#F9F9F9',
     justifyContent: 'center',
     paddingHorizontal: Spacing.md,
-    marginBottom: Spacing.md,
+    marginBottom: 4,
+  },
+  inputError: {
+    borderColor: Colors.error,
   },
   input: {
-    fontSize: 15,
+    fontSize: scaledFont(15),
     color: Colors.textPrimary,
     flex: 1,
   },
+  errorText: {
+    fontSize: scaledFont(12),
+    color: Colors.error,
+    marginBottom: Spacing.sm,
+    marginLeft: 4,
+  },
   loginBtn: { height: 56, borderRadius: 16, marginTop: Spacing.sm },
+  disabledBtn: { opacity: 0.5 },
   loadingIndicator: { marginTop: Spacing.sm },
   subtleLink: { marginTop: Spacing.lg, alignItems: 'center' },
-  subtleText: { color: Colors.primary, fontWeight: '600', fontSize: 13 },
+  subtleText: { color: Colors.primary, fontWeight: '600', fontSize: scaledFont(13) },
   divider: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -271,7 +331,7 @@ const styles = StyleSheet.create({
   dividerText: {
     marginHorizontal: Spacing.sm,
     color: '#AAA',
-    fontSize: 12,
+    fontSize: scaledFont(12),
     fontWeight: '600',
   },
   guestBtn: {
@@ -285,7 +345,7 @@ const styles = StyleSheet.create({
   guestBtnText: {
     color: Colors.primary,
     fontWeight: '700',
-    fontSize: 14,
+    fontSize: scaledFont(14),
   },
   topBar: {
     paddingHorizontal: Spacing.lg,
@@ -302,7 +362,7 @@ const styles = StyleSheet.create({
   },
   langToggleText: {
     color: Colors.textPrimary,
-    fontSize: 14,
+    fontSize: scaledFont(14),
     fontWeight: '700',
   },
 });

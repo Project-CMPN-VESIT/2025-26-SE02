@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, ViewStyle, StyleProp } from 'react-native';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
+import { scaledFont } from '../utils/accessibility';
 
 interface Props {
   labelEn: string;
@@ -19,7 +20,12 @@ export const BadgeChip: React.FC<Props> = ({
   style 
 }) => {
   return (
-    <View style={[styles.container, { backgroundColor: color + '20', borderColor: color }, style]}>
+    <View
+      style={[styles.container, { backgroundColor: color + '20', borderColor: color }, style]}
+      accessible={true}
+      accessibilityRole="text"
+      accessibilityLabel={`${labelHi} / ${labelEn}`}
+    >
       {icon && <Text style={styles.icon}>{icon}</Text>}
       <View>
         <Text style={[styles.text, { color }]}>{labelHi}</Text>
@@ -42,15 +48,15 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   icon: {
-    fontSize: 16,
+    fontSize: scaledFont(16),
     marginRight: 6,
   },
   text: {
-    fontSize: 12,
+    fontSize: scaledFont(12),
     fontWeight: Typography.fontWeightBold,
   },
   subtext: {
-    fontSize: 10,
+    fontSize: scaledFont(10),
     opacity: 0.8,
   },
 });

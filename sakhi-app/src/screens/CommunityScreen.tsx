@@ -10,6 +10,7 @@ import { MOCK_POSTS } from '../data/mockData';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CustomHeader } from '../components/CustomHeader';
+import { scaledFont } from '../utils/accessibility';
 
 export const CommunityScreen = () => {
   const { t: AppTranslations } = useTranslation();
@@ -123,17 +124,37 @@ export const CommunityScreen = () => {
       <View style={styles.divider} />
 
       <View style={styles.postActions}>
-        <TouchableOpacity style={styles.actionBtn} onPress={() => ToggleLikeAction(item.id)}>
+        <TouchableOpacity
+          style={styles.actionBtn}
+          onPress={() => ToggleLikeAction(item.id)}
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel={item.liked ? `Unlike post by ${item.user_name} / पोस्ट अनलाइक करें` : `Like post by ${item.user_name} / पोस्ट लाइक करें`}
+          accessibilityHint="Toggles like on this post / इस पोस्ट पर लाइक टॉगल करता है"
+        >
           <Ionicons name={item.liked ? "heart" : "heart-outline"} size={22} color={item.liked ? Colors.accent : Colors.grey} />
           <Text style={[styles.actionText, item.liked && { color: Colors.accent }]}>{item.likes}</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.actionBtn} onPress={() => setActiveCommentingPostId(item.id)}>
+        <TouchableOpacity
+          style={styles.actionBtn}
+          onPress={() => setActiveCommentingPostId(item.id)}
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel={`View ${item.comments} comments / ${item.comments} टिप्पणियां देखें`}
+          accessibilityHint="Opens the comments section for this post / इस पोस्ट की टिप्पणी अनुभाग खोलता है"
+        >
           <Ionicons name="chatbubble-outline" size={20} color={Colors.grey} />
           <Text style={styles.actionText}>{item.comments}</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.actionBtn}>
+        <TouchableOpacity
+          style={styles.actionBtn}
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel="Share post / पोस्ट शेयर करें"
+          accessibilityHint="Shares this post / इस पोस्ट को शेयर करता है"
+        >
           <Ionicons name="share-social-outline" size={18} color={Colors.textSecondary} />
           <Text style={styles.actionText}>{AppTranslations('Share')}</Text>
         </TouchableOpacity>
@@ -171,6 +192,10 @@ export const CommunityScreen = () => {
               <TouchableOpacity
                 style={styles.inputBox}
                 onPress={() => setCreatePostModalVisibility(true)}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Share your story / अपनी कहानी साझा करें"
+                accessibilityHint="Opens the post creation form / पोस्ट निर्माण फ़ॉर्म खोलता है"
               >
                 <Text style={styles.inputText}>{AppTranslations('Share Story')}</Text>
               </TouchableOpacity>
@@ -184,6 +209,10 @@ export const CommunityScreen = () => {
       <TouchableOpacity
         style={styles.fab}
         onPress={() => setCreatePostModalVisibility(true)}
+        accessible={true}
+        accessibilityRole="button"
+        accessibilityLabel="Create new post / नई पोस्ट बनाएं"
+        accessibilityHint="Opens a form to create a new community post / नई समुदाय पोस्ट बनाने के लिए फ़ॉर्म खोलता है"
       >
         <Ionicons name="add" size={30} color={Colors.white} />
       </TouchableOpacity>
@@ -202,7 +231,13 @@ export const CommunityScreen = () => {
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{AppTranslations('Comments')}</Text>
-              <TouchableOpacity onPress={() => setActiveCommentingPostId(null)}>
+              <TouchableOpacity
+                onPress={() => setActiveCommentingPostId(null)}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Close comments / टिप्पणियां बंद करें"
+                accessibilityHint="Closes the comments section / टिप्पणी अनुभाग बंद करता है"
+              >
                 <Ionicons name="close" size={24} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
@@ -250,6 +285,11 @@ export const CommunityScreen = () => {
                 style={[styles.sendBtn, !NewCommentInput.trim() && { opacity: 0.5 }]}
                 onPress={AddNewCommentAction}
                 disabled={!NewCommentInput.trim()}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Send comment / टिप्पणी भेजें"
+                accessibilityHint="Posts your comment / आपकी टिप्पणी पोस्ट करता है"
+                accessibilityState={{ disabled: !NewCommentInput.trim() }}
               >
                 <Ionicons name="send" size={20} color={Colors.primary} />
               </TouchableOpacity>
@@ -272,7 +312,13 @@ export const CommunityScreen = () => {
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{AppTranslations('Share Story')}</Text>
-              <TouchableOpacity onPress={() => setCreatePostModalVisibility(false)}>
+              <TouchableOpacity
+                onPress={() => setCreatePostModalVisibility(false)}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Close post creator / पोस्ट निर्माता बंद करें"
+                accessibilityHint="Closes the post creation form / पोस्ट निर्माण फ़ॉर्म बंद करता है"
+              >
                 <Ionicons name="close" size={24} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
@@ -300,6 +346,10 @@ export const CommunityScreen = () => {
                 style={[styles.mainBtn, (!EnglishPostBody.trim() && !HindiPostBody.trim()) && { opacity: 0.5 }]}
                 onPress={SubmitNewPostAction}
                 disabled={!EnglishPostBody.trim() && !HindiPostBody.trim()}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Submit post / पोस्ट जमा करें"
+                accessibilityHint="Publishes your post to the community / आपकी पोस्ट समुदाय में प्रकाशित करता है"
               >
                 <Text style={styles.mainBtnText}>{AppTranslations('post' as any) || 'Post'}</Text>
               </TouchableOpacity>
@@ -337,12 +387,12 @@ const styles = StyleSheet.create({
   postCard: { marginBottom: Spacing.md, padding: Spacing.md },
   postHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.md },
   headerText: { marginLeft: Spacing.md, flex: 1 },
-  userName: { fontWeight: Typography.fontWeightBold, fontSize: Typography.fontSizeBase },
+  userName: { fontWeight: Typography.fontWeightBold, fontSize: scaledFont(Typography.fontSizeBase) },
   subHeader: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
-  timeText: { fontSize: 10, color: Colors.textSecondary, marginRight: 8 },
+  timeText: { fontSize: scaledFont(10), color: Colors.textSecondary, marginRight: 8 },
   badge: { backgroundColor: Colors.primary + '15', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4 },
-  badgeText: { fontSize: 10, color: Colors.primary, fontWeight: Typography.fontWeightBold },
-  postBody: { fontSize: Typography.fontSizeBase, lineHeight: 22, color: Colors.textPrimary },
+  badgeText: { fontSize: scaledFont(10), color: Colors.primary, fontWeight: Typography.fontWeightBold },
+  postBody: { fontSize: scaledFont(Typography.fontSizeBase), lineHeight: 22, color: Colors.textPrimary },
   postBodyHi: { marginTop: 8 },
   divider: { height: 1, backgroundColor: Colors.border, marginVertical: Spacing.md },
   postActions: { flexDirection: 'row', justifyContent: 'space-between' },

@@ -63,9 +63,9 @@ export const MOCK_COURSES = [
 ];
 
 export const MOCK_LESSONS = [
-  { id: 'l1', course_id: '1', title_en: 'Intro to Sewing Machine', title_hi: 'सिलाई मशीन का परिचय', duration: 900, order: 1, completed: true, video_url: 'https://res.cloudinary.com/dqfwkavre/video/upload/v1774557508/5815277-hd_1920_1080_25fps_cjzpjy.mp4' },
-  { id: 'l2', course_id: '1', title_en: 'Basic Stitches', title_hi: 'बुनियादी टाँके', duration: 1200, order: 2, completed: true, video_url: 'https://d23dyxeqlo5psv.cloudfront.net/big_buck_bunny.mp4' },
-  { id: 'l3', course_id: '1', title_en: 'Hemming Techniques', title_hi: 'हेमिंग तकनीकें', duration: 800, order: 3, completed: true, video_url: 'https://d23dyxeqlo5psv.cloudfront.net/big_buck_bunny.mp4' },
+  { id: 'l1', course_id: '1', title_en: 'Intro to Sewing Machine', title_hi: 'सिलाई मशीन का परिचय', duration: 900, order: 1, completed: true, videoUrl: 'https://res.cloudinary.com/dqfwkavre/video/upload/v1774557508/5815277-hd_1920_1080_25fps_cjzpjy.mp4' },
+  { id: 'l2', course_id: '1', title_en: 'Basic Stitches', title_hi: 'बुनियादी टाँके', duration: 1200, order: 2, completed: true, videoUrl: 'https://d23dyxeqlo5psv.cloudfront.net/big_buck_bunny.mp4' },
+  { id: 'l3', course_id: '1', title_en: 'Hemming Techniques', title_hi: 'हेमिंग तकनीकें', duration: 800, order: 3, completed: true, videoUrl: 'https://d23dyxeqlo5psv.cloudfront.net/big_buck_bunny.mp4' },
 ];
 
 export const MOCK_QUIZ = [

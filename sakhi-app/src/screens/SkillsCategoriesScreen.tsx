@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { CustomHeader } from '../components/CustomHeader';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
+import { scaledFont } from '../utils/accessibility';
 
 export const SkillsCategoriesScreen = () => {
   const navigation = useNavigation<StackNavigationProp<any>>();
@@ -17,7 +18,14 @@ export const SkillsCategoriesScreen = () => {
   const [ActiveSelectedCourse, setActiveSelectedCourse] = React.useState<typeof MOCK_COURSES[0] | null>(null);
 
   const CategoryCardComponent = ({ item }: { item: typeof MOCK_SKILLS_CATEGORIES[0] }) => (
-    <TouchableOpacity style={styles.categoryCard} onPress={() => {}}>
+    <TouchableOpacity
+      style={styles.categoryCard}
+      onPress={() => {}}
+      accessible={true}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.name_en} category / ${item.name_hi} श्रेणी`}
+      accessibilityHint={`Filter courses by ${item.name_en} / ${item.name_hi} द्वारा कोर्स फ़िल्टर करें`}
+    >
       <Card style={styles.cardInner}>
         <Text style={styles.categoryIcon}>{item.icon}</Text>
         <BilingualText 
@@ -50,6 +58,10 @@ export const SkillsCategoriesScreen = () => {
         <TouchableOpacity 
           style={styles.startBtn} 
           onPress={() => navigation.navigate('LessonPlayer', { course: item })}
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel={`Start lesson: ${item.title_en} / पाठ शुरू करें: ${item.title_hi}`}
+          accessibilityHint="Opens this course lesson player / इस कोर्स का पाठ प्लेयर खोलता है"
         >
           <Text style={styles.startBtnText}>{AppTranslations('Start Lesson')}</Text>
         </TouchableOpacity>
@@ -97,7 +109,13 @@ export const SkillsCategoriesScreen = () => {
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{AppTranslations('Course Details')}</Text>
-              <TouchableOpacity onPress={() => setActiveSelectedCourse(null)}>
+              <TouchableOpacity
+                onPress={() => setActiveSelectedCourse(null)}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Close course details / कोर्स विवरण बंद करें"
+                accessibilityHint="Closes the course details modal / कोर्स विवरण मॉडल बंद करता है"
+              >
                 <Ionicons name="close" size={28} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
@@ -132,6 +150,10 @@ export const SkillsCategoriesScreen = () => {
                         setActiveSelectedCourse(null);
                         navigation.navigate('LessonPlayer', { course: ActiveSelectedCourse });
                       }}
+                      accessible={true}
+                      accessibilityRole="button"
+                      accessibilityLabel="Enroll and start lesson / नामांकन करें और पाठ शुरू करें"
+                      accessibilityHint="Navigates to the lesson player for this course / इस कोर्स के लिए पाठ प्लेयर पर जाता है"
                     >
                       <Text style={styles.enrollBtnText}>{AppTranslations('Start Lesson')}</Text>
                     </TouchableOpacity>
@@ -149,12 +171,12 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   listContent: { paddingBottom: 40 },
   sectionHeader: { paddingHorizontal: Spacing.lg, marginTop: Spacing.lg, marginBottom: Spacing.md },
-  sectionTitle: { fontSize: Typography.fontSizeLG, fontWeight: Typography.fontWeightBold, color: Colors.textPrimary },
+  sectionTitle: { fontSize: scaledFont(Typography.fontSizeLG), fontWeight: Typography.fontWeightBold, color: Colors.textPrimary },
   categoriesList: { paddingLeft: Spacing.lg, paddingRight: Spacing.md },
   categoryCard: { marginRight: 12, width: 100 },
   cardInner: { alignItems: 'center', padding: Spacing.md, height: 100, justifyContent: 'center' },
-  categoryIcon: { fontSize: 24, marginBottom: 8 },
-  categoryName: { fontSize: 10, textAlign: 'center', fontWeight: Typography.fontWeightBold },
+  categoryIcon: { fontSize: scaledFont(24), marginBottom: 8 },
+  categoryName: { fontSize: scaledFont(10), textAlign: 'center', fontWeight: Typography.fontWeightBold },
   courseCard: { marginHorizontal: Spacing.lg, marginBottom: Spacing.md, overflow: 'hidden' },
   courseThumb: { width: '100%', height: 160 },
   courseInfo: { padding: Spacing.md },
@@ -166,12 +188,12 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginBottom: 8,
   },
-  categoryBadgeText: { fontSize: 10, color: Colors.primary, fontWeight: Typography.fontWeightBold },
-  courseTitle: { fontSize: Typography.fontSizeBase, fontWeight: Typography.fontWeightBold, marginBottom: 8 },
+  categoryBadgeText: { fontSize: scaledFont(10), color: Colors.primary, fontWeight: Typography.fontWeightBold },
+  courseTitle: { fontSize: scaledFont(Typography.fontSizeBase), fontWeight: Typography.fontWeightBold, marginBottom: 8 },
   courseMeta: { flexDirection: 'row', alignItems: 'center', marginBottom: 15 },
-  metaText: { fontSize: 12, color: Colors.textSecondary, marginLeft: 4 },
+  metaText: { fontSize: scaledFont(12), color: Colors.textSecondary, marginLeft: 4 },
   startBtn: { backgroundColor: Colors.primary, paddingVertical: 10, borderRadius: 8, alignItems: 'center' },
-  startBtnText: { color: Colors.white, fontWeight: Typography.fontWeightBold, fontSize: Typography.fontSizeSM },
+  startBtnText: { color: Colors.white, fontWeight: Typography.fontWeightBold, fontSize: scaledFont(Typography.fontSizeSM) },
 
   // Modal Styles
   modalOverlay: {
@@ -195,7 +217,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
   },
   modalTitle: {
-    fontSize: Typography.fontSizeLG,
+    fontSize: scaledFont(Typography.fontSizeLG),
     fontWeight: Typography.fontWeightBold,
   },
   modalBody: {
@@ -209,12 +231,12 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
   },
   detailTitle: {
-    fontSize: Typography.fontSizeXL,
+    fontSize: scaledFont(Typography.fontSizeXL),
     fontWeight: Typography.fontWeightBold,
     marginBottom: 10,
   },
   detailDesc: {
-    fontSize: Typography.fontSizeSM,
+    fontSize: scaledFont(Typography.fontSizeSM),
     color: Colors.textSecondary,
     lineHeight: 22,
     marginBottom: 20,
@@ -230,7 +252,7 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     marginLeft: 8,
-    fontSize: Typography.fontSizeSM,
+    fontSize: scaledFont(Typography.fontSizeSM),
     fontWeight: Typography.fontWeightSemiBold,
     color: Colors.textPrimary,
   },
@@ -242,7 +264,7 @@ const styles = StyleSheet.create({
   },
   enrollBtnText: {
     color: Colors.white,
-    fontSize: Typography.fontSizeBase,
+    fontSize: scaledFont(Typography.fontSizeBase),
     fontWeight: Typography.fontWeightBold,
   },
 });

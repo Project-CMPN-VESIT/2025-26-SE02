@@ -2,6 +2,7 @@ import React from 'react';
 import { View, StyleSheet, Text, ViewStyle, StyleProp } from 'react-native';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
+import { scaledFont } from '../utils/accessibility';
 
 interface Props {
   progress: number; // 0 to 100
@@ -21,7 +22,13 @@ export const ProgressBar: React.FC<Props> = ({
   const clampProgress = Math.min(Math.max(progress, 0), 100);
 
   return (
-    <View style={[styles.container, style]}>
+    <View
+      style={[styles.container, style]}
+      accessible={true}
+      accessibilityRole="progressbar"
+      accessibilityLabel={`Progress: ${clampProgress}% / प्रगति: ${clampProgress}%`}
+      accessibilityValue={{ min: 0, max: 100, now: clampProgress }}
+    >
       <View style={[styles.background, { height, borderRadius: height / 2 }]}>
         <View 
           style={[
@@ -55,7 +62,7 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   text: {
-    fontSize: Typography.fontSizeXS,
+    fontSize: scaledFont(Typography.fontSizeXS),
     color: Colors.textSecondary,
     marginTop: 4,
     textAlign: 'right',

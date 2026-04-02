@@ -73,7 +73,7 @@ export const CustomDrawer = () => {
         <View style={styles.header}>
           <Avatar size={60} />
           <View style={styles.userInfo}>
-            <Text style={styles.userName}>{user?.name || 'Guest User'}</Text>
+            <Text style={styles.userName}>{user?.profile?.fullName || 'Guest User'}</Text>
             <Text style={styles.userRole}>{t('welcome')}</Text>
           </View>
         </View>
@@ -88,6 +88,10 @@ export const CustomDrawer = () => {
                 navigation.navigate(item.screen);
                 closeDrawer();
               }}
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel={item.label}
+              accessibilityHint={`Navigate to ${item.screen} / ${item.screen} पर जाएं`}
             >
               <Ionicons name={item.icon as any} size={22} color={Colors.primary} />
               <Text style={styles.navLabel}>{item.label}</Text>
@@ -97,7 +101,14 @@ export const CustomDrawer = () => {
           <View style={styles.divider} />
           <Text style={styles.sectionTitle}>{t('settings')}</Text>
           
-          <TouchableOpacity style={styles.navItem} onPress={toggleLanguage}>
+          <TouchableOpacity
+            style={styles.navItem}
+            onPress={toggleLanguage}
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel={`Change language. Current: ${i18n.language === 'en' ? 'English' : 'हिंदी'} / भाषा बदलें`}
+            accessibilityHint="Toggles between English and Hindi / अंग्रेज़ी और हिंदी के बीच स्विच करता है"
+          >
             <Ionicons name="language-outline" size={22} color={Colors.secondary} />
             <View style={styles.langRow}>
               <Text style={styles.navLabel}>{t('language')}</Text>
@@ -105,7 +116,14 @@ export const CustomDrawer = () => {
             </View>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.navItem} onPress={toggleMagnifier}>
+          <TouchableOpacity
+            style={styles.navItem}
+            onPress={toggleMagnifier}
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel={`Text magnification: ${fontScale.toFixed(1)}x / पाठ विवर्धन`}
+            accessibilityHint="Cycles through font size options / फ़ॉन्ट आकार विकल्पों के माध्यम से चक्र लगाता है"
+          >
             <Ionicons name={fontScale > 1 ? "search" : "search-outline"} size={22} color={fontScale > 1 ? Colors.primary : Colors.grey} />
             <View style={styles.langRow}>
               <Text style={styles.navLabel}>{t('magnifyText' as any) || 'Magnify Text'}</Text>
@@ -119,6 +137,10 @@ export const CustomDrawer = () => {
               logout();
               closeDrawer();
             }}
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel="Logout / लॉगआउट"
+            accessibilityHint="Signs you out of your Sakhi account / आपके सखी खाते से साइन आउट करता है"
           >
             <Ionicons name="log-out-outline" size={22} color={Colors.accent} />
             <Text style={[styles.navLabel, { color: Colors.accent }]}>{t('logout')}</Text>

@@ -6,11 +6,17 @@ interface Props {
   uri?: string | null;
   size?: number;
   style?: StyleProp<ViewStyle>;
+  accessibilityLabel?: string;
 }
 
-export const Avatar: React.FC<Props> = ({ uri, size = 64, style }) => {
+export const Avatar: React.FC<Props> = ({ uri, size = 64, style, accessibilityLabel }) => {
   return (
-    <View style={[styles.container, { width: size, height: size, borderRadius: size / 2 }, style]}>
+    <View
+      style={[styles.container, { width: size, height: size, borderRadius: size / 2 }, style]}
+      accessible={true}
+      accessibilityRole="image"
+      accessibilityLabel={accessibilityLabel || 'User avatar / उपयोगकर्ता अवतार'}
+    >
       {uri ? (
         <Image source={{ uri }} style={styles.image} />
       ) : (

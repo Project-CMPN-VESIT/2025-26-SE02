@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Colors } from '../constants/colors';
 import { Typography } from '../constants/typography';
+import { scaledFont } from '../utils/accessibility';
 
 export const PlaceholderScreen = ({ name }: { name: string }) => (
   <View style={styles.container}>
@@ -18,12 +19,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   text: {
-    fontSize: Typography.fontSizeXL,
+    fontSize: scaledFont(Typography.fontSizeXL),
     fontWeight: Typography.fontWeightBold,
     color: Colors.primary,
   },
   subtext: {
-    fontSize: Typography.fontSizeBase,
+    fontSize: scaledFont(Typography.fontSizeBase),
     color: Colors.textSecondary,
     marginTop: 8,
   },

@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, ImageSourcePropType, TextStyle } from 'react-native';
 import { useAccessibilityStore } from '../store/accessibilityStore';
+import { scaledFont } from '../utils/accessibility';
 import { useTranslation } from 'react-i18next';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
@@ -55,7 +56,13 @@ export const HomeScreen = () => {
       style={styles.featureCard}
     >
       <View style={styles.featureContent}>
-        <Image source={DisplayImage} style={styles.featureImage} />
+        <Image
+          source={DisplayImage}
+          style={styles.featureImage}
+          accessible={true}
+          accessibilityRole="image"
+          accessibilityLabel={`${EnglishTitle} illustration / ${HindiTitle} चित्र`}
+        />
         <View style={styles.featureOverlay}>
           <LinearGradient
             colors={['transparent', 'rgba(0,0,0,0.8)']}
@@ -89,6 +96,9 @@ export const HomeScreen = () => {
         source={require('../../assets/images/profile.png')}
         style={styles.bannerImage}
         resizeMode="cover"
+        accessible={true}
+        accessibilityRole="image"
+        accessibilityLabel="Welcome banner profile image / स्वागत बैनर प्रोफाइल छवि"
       />
     </LinearGradient>
   );
@@ -141,7 +151,13 @@ export const HomeScreen = () => {
 
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, DynamicSectionTitle]}>{AppTranslations('Govt Schemes')}</Text>
-            <TouchableOpacity onPress={() => ScreenNavigation.navigate('Main', { screen: 'Schemes' })}>
+            <TouchableOpacity
+              onPress={() => ScreenNavigation.navigate('Main', { screen: 'Schemes' })}
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel="View all schemes / सभी योजनाएं देखें"
+              accessibilityHint="Opens the full government schemes list / पूरी सरकारी योजनाओं की सूची खोलता है"
+            >
               <Text style={styles.viewAll}>{AppTranslations('View More')}</Text>
             </TouchableOpacity>
           </View>
@@ -194,9 +210,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 1,
   },
-  bannerGreeting: { fontSize: 14, color: 'rgba(255,255,255,0.8)', fontWeight: '600' },
-  bannerName: { fontSize: 24, color: Colors.white, fontWeight: '900', marginBottom: 4 },
-  bannerSub: { fontSize: 11, color: Colors.white, opacity: 0.9, lineHeight: 14 },
+  bannerGreeting: { fontSize: scaledFont(14), color: 'rgba(255,255,255,0.8)', fontWeight: '600' },
+  bannerName: { fontSize: scaledFont(24), color: Colors.white, fontWeight: '900', marginBottom: 4 },
+  bannerSub: { fontSize: scaledFont(11), color: Colors.white, opacity: 0.9, lineHeight: 14 },
   bannerImage: {
     width: 140,
     height: '110%',

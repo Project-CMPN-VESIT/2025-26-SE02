@@ -9,6 +9,7 @@ import { INSIGHTS_DATA } from '../data/mockData';
 import { LineChart } from 'react-native-chart-kit';
 import { BilingualText } from '../components/BilingualText';
 import { Ionicons } from '@expo/vector-icons';
+import { scaledFont } from '../utils/accessibility';
 
 const { width } = Dimensions.get('window');
 
@@ -108,21 +109,21 @@ export const BusinessInsightsScreen = () => {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   content: { padding: Spacing.lg },
-  sectionTitle: { fontSize: 18, fontWeight: '800', color: Colors.textPrimary, marginBottom: Spacing.md },
+  sectionTitle: { fontSize: scaledFont(18), fontWeight: '800', color: Colors.textPrimary, marginBottom: Spacing.md },
   chart: { marginVertical: 8, borderRadius: 16, elevation: 2, backgroundColor: Colors.white, paddingRight: 40 },
   statsGrid: { flexDirection: 'row', justifyContent: 'space-between', marginTop: Spacing.md },
   statCard: { width: '48%', padding: Spacing.md, flexDirection: 'row', alignItems: 'center' },
   statIconBox: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.05)', alignItems: 'center', justifyContent: 'center', marginRight: 8 },
-  statLabel: { fontSize: 10, color: Colors.textSecondary, marginBottom: 2 },
-  statValue: { fontSize: 16, fontWeight: '800', color: Colors.textPrimary },
+  statLabel: { fontSize: scaledFont(10), color: Colors.textSecondary, marginBottom: 2 },
+  statValue: { fontSize: scaledFont(16), fontWeight: '800', color: Colors.textPrimary },
   summaryCard: { marginTop: Spacing.md, flexDirection: 'row', padding: Spacing.lg },
   summaryItem: { flex: 1, alignItems: 'center' },
-  summaryLabel: { fontSize: 12, color: Colors.textSecondary, marginBottom: 4 },
-  summaryValue: { fontSize: 20, fontWeight: '900', color: Colors.primary },
+  summaryLabel: { fontSize: scaledFont(12), color: Colors.textSecondary, marginBottom: 4 },
+  summaryValue: { fontSize: scaledFont(20), fontWeight: '900', color: Colors.primary },
   summaryDivider: { width: 1, height: '100%', backgroundColor: Colors.border },
   productRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: Spacing.md, marginBottom: Spacing.sm },
   productInfo: { flex: 1 },
-  productName: { fontWeight: '700', fontSize: 14 },
-  productSales: { fontSize: 11, color: Colors.textSecondary, marginTop: 2 },
-  productRevenue: { fontSize: 14, fontWeight: '800', color: Colors.secondary },
+  productName: { fontWeight: '700', fontSize: scaledFont(14) },
+  productSales: { fontSize: scaledFont(11), color: Colors.textSecondary, marginTop: 2 },
+  productRevenue: { fontSize: scaledFont(14), fontWeight: '800', color: Colors.secondary },
 });
