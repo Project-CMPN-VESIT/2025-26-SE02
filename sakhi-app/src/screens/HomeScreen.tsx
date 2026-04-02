@@ -19,7 +19,7 @@ export const HomeScreen = () => {
   const { user: AppUserIdentity } = useAuthStore();
   const ScreenNavigation = useNavigation<any>();
   const { fontScale: GlobalFontScale } = useAccessibilityStore();
-  
+
   // Use mock user if guest or placeholder
   const ActiveUserProfile = AppUserIdentity?.id === 'guest' ? MOCK_USER : AppUserIdentity || MOCK_USER;
 
@@ -50,21 +50,21 @@ export const HomeScreen = () => {
   ];
 
   const FeatureCardComponent = ({ EnglishTitle, HindiTitle, DisplayImage, NavigationTarget }: { EnglishTitle: string, HindiTitle: string, DisplayImage: ImageSourcePropType, NavigationTarget: string }) => (
-    <Card 
-      onPress={() => ScreenNavigation.navigate(NavigationTarget)} 
+    <Card
+      onPress={() => ScreenNavigation.navigate(NavigationTarget)}
       style={styles.featureCard}
     >
       <View style={styles.featureContent}>
         <Image source={DisplayImage} style={styles.featureImage} />
         <View style={styles.featureOverlay}>
-          <LinearGradient 
-            colors={['transparent', 'rgba(0,0,0,0.8)']} 
+          <LinearGradient
+            colors={['transparent', 'rgba(0,0,0,0.8)']}
             style={styles.featureGradient}
           />
-          <BilingualText 
-            textEn={EnglishTitle} 
-            textHi={HindiTitle} 
-            style={styles.featureTitle} 
+          <BilingualText
+            textEn={EnglishTitle}
+            textHi={HindiTitle}
+            style={styles.featureTitle}
             hiStyle={styles.featureTitleHi}
             showBoth
           />
@@ -74,19 +74,19 @@ export const HomeScreen = () => {
   );
 
   const WelcomeBanner = () => (
-    <LinearGradient 
-      colors={['#FFAD60', '#FF6F61']} 
-      style={styles.banner} 
-      start={{x:0, y:0}} 
-      end={{x:1, y:1}}
+    <LinearGradient
+      colors={['#FFAD60', '#FF6F61']}
+      style={styles.banner}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
     >
       <View style={styles.bannerTextContent}>
         <Text style={styles.bannerGreeting}>{AppTranslations('Welcome')},</Text>
         <Text style={styles.bannerName}>{ActiveUserProfile.profile?.fullName || 'Sakhi'}!</Text>
         <Text style={styles.bannerSub}>{AppTranslations('Onboarding 1 Desc')}</Text>
       </View>
-      <Image 
-        source={require('../../assets/images/profile.png')} 
+      <Image
+        source={require('../../assets/images/profile.png')}
         style={styles.bannerImage}
         resizeMode="cover"
       />
@@ -106,11 +106,11 @@ export const HomeScreen = () => {
 
           <View style={styles.featureGrid}>
             {DashboardFeatures.map((feature) => (
-              <FeatureCardComponent 
+              <FeatureCardComponent
                 key={feature.id}
-                EnglishTitle={feature.EnglishTitle} 
-                HindiTitle={feature.HindiTitle} 
-                DisplayImage={feature.DisplayImage} 
+                EnglishTitle={feature.EnglishTitle}
+                HindiTitle={feature.HindiTitle}
+                DisplayImage={feature.DisplayImage}
                 NavigationTarget={feature.NavigationTarget}
               />
             ))}
@@ -153,9 +153,9 @@ export const HomeScreen = () => {
                   <Text style={{ fontSize: 24 }}>{scheme.icon}</Text>
                 </View>
                 <View style={{ flex: 1, marginLeft: Spacing.md }}>
-                  <BilingualText 
-                    textEn={scheme.name_en} 
-                    textHi={scheme.name_hi} 
+                  <BilingualText
+                    textEn={scheme.name_en}
+                    textHi={scheme.name_hi}
                     style={styles.schemeName}
                     numberOfLines={1}
                   />
@@ -207,9 +207,9 @@ const styles = StyleSheet.create({
     opacity: 0.9,
   },
   content: { paddingHorizontal: Spacing.lg, paddingBottom: 40 },
-  sectionHeader: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: Spacing.md,
     marginTop: Spacing.xl,
@@ -221,11 +221,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 5,
   },
-  featureCard: { 
-    width: '48%', 
-    marginBottom: Spacing.md, 
-    padding: 0, 
-    overflow: 'hidden', 
+  featureCard: {
+    width: '48%',
+    marginBottom: Spacing.md,
+    padding: 0,
+    overflow: 'hidden',
     height: 150,
     borderRadius: 24,
     elevation: 5,
@@ -236,37 +236,37 @@ const styles = StyleSheet.create({
   },
   featureContent: { width: '100%', height: '100%' },
   featureImage: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
-  featureOverlay: { 
-    ...StyleSheet.absoluteFillObject, 
-    padding: Spacing.md, 
+  featureOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    padding: Spacing.md,
     justifyContent: 'center',
     alignItems: 'center',
   },
   featureGradient: { ...StyleSheet.absoluteFillObject },
-  featureTitle: { 
-    fontSize: 16, 
-    fontWeight: '900', 
-    color: Colors.white, 
+  featureTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: Colors.white,
     textAlign: 'center',
     textShadowColor: 'rgba(0,0,0,0.5)',
     textShadowOffset: { width: 1, height: 1 },
     textShadowRadius: 3,
   },
-  featureTitleHi: { 
-    fontSize: 13, 
-    color: 'rgba(255,255,255,0.95)', 
+  featureTitleHi: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.95)',
     textAlign: 'center',
     marginTop: 4,
     fontWeight: '600',
   },
   statsRow: { flexDirection: 'row', justifyContent: 'space-between' },
   infographicCard: { width: '48%', padding: Spacing.md, alignItems: 'center' },
-  infoIconBox: { 
-    width: 48, 
-    height: 48, 
-    borderRadius: 24, 
-    backgroundColor: 'rgba(255,255,255,0.9)', 
-    alignItems: 'center', 
+  infoIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
     elevation: 2,

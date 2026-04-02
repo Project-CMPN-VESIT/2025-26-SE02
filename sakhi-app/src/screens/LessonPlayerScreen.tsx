@@ -24,7 +24,7 @@ export const LessonPlayerScreen = () => {
   const navigation = useNavigation<any>();
   const route = useRoute();
   const { course: initialCourse } = route.params as { course: any };
-  
+
   const [ActiveCourse, setActiveCourse] = useState<any>(initialCourse);
   const [ActiveLesson, setActiveLesson] = useState<any>(null);
   const [IsLoading, setIsLoading] = useState(true);
@@ -38,13 +38,13 @@ export const LessonPlayerScreen = () => {
         // Fetch detailed course info from backend including Cloudinary URLs
         const fullCourse = await getCourseById(initialCourse.id);
         setActiveCourse(fullCourse);
-        
+
         // Default to the first lesson if available
         if (fullCourse.lessons && fullCourse.lessons.length > 0) {
           setActiveLesson(fullCourse.lessons[0]);
         } else if (fullCourse.video_url) {
-           // Fallback if course has a main video but no sub-lessons
-           setActiveLesson({ title_en: 'Introduction', video_url: fullCourse.video_url });
+          // Fallback if course has a main video but no sub-lessons
+          setActiveLesson({ title_en: 'Introduction', video_url: fullCourse.video_url });
         }
       } catch (error) {
         console.error('Error fetching course lessons:', error);
@@ -54,7 +54,7 @@ export const LessonPlayerScreen = () => {
     };
 
     fetchCourseDetails();
-    
+
     // Enable audio even if the device is on silent mode
     Audio.setAudioModeAsync({
       playsInSilentModeIOS: true,
@@ -80,10 +80,10 @@ export const LessonPlayerScreen = () => {
 
   return (
     <View style={styles.container}>
-      <CustomHeader 
-        EnglishTitle={ActiveCourse?.title_en || 'Lesson'} 
-        HindiTitle={ActiveCourse?.title_hi || 'पाठ'} 
-        ShowBackButton 
+      <CustomHeader
+        EnglishTitle={ActiveCourse?.title_en || 'Lesson'}
+        HindiTitle={ActiveCourse?.title_hi || 'पाठ'}
+        ShowBackButton
       />
 
       <View style={styles.videoPlayerContainer}>
@@ -123,7 +123,7 @@ export const LessonPlayerScreen = () => {
         <View style={styles.infoSection}>
           <Text style={styles.nowPlayingLabel}>NOW PLAYING</Text>
           <Text style={styles.title}>{ActiveLesson?.title_en || ActiveCourse?.title_en}</Text>
-          
+
           <View style={styles.metaRow}>
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{ActiveCourse?.category}</Text>
@@ -136,17 +136,17 @@ export const LessonPlayerScreen = () => {
           <Text style={styles.sectionTitle}>Course Lessons</Text>
           {ActiveCourse?.lessons?.length > 0 ? (
             ActiveCourse.lessons.map((lesson: any, index: number) => (
-              <TouchableOpacity 
-                key={lesson.id || index} 
+              <TouchableOpacity
+                key={lesson.id || index}
                 style={[
-                  styles.lessonItem, 
+                  styles.lessonItem,
                   ActiveLesson?.id === lesson.id && styles.activeLessonItem
                 ]}
                 onPress={() => HandleLessonSelect(lesson)}
               >
                 <View style={[styles.lessonNumber, ActiveLesson?.id === lesson.id && styles.activeLessonNumber]}>
                   {ActiveLesson?.id === lesson.id ? (
-                     <Ionicons name="play" size={14} color={Colors.white} />
+                    <Ionicons name="play" size={14} color={Colors.white} />
                   ) : (
                     <Text style={styles.lessonNumberText}>{index + 1}</Text>
                   )}
@@ -158,9 +158,9 @@ export const LessonPlayerScreen = () => {
                   <Text style={styles.lessonDuration}>{lesson.duration || '5:00'}</Text>
                 </View>
                 {ActiveLesson?.id === lesson.id && (
-                   <View style={styles.playingBadge}>
-                     <Text style={styles.playingText}>PLAYING</Text>
-                   </View>
+                  <View style={styles.playingBadge}>
+                    <Text style={styles.playingText}>PLAYING</Text>
+                  </View>
                 )}
               </TouchableOpacity>
             ))

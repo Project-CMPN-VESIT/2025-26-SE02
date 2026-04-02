@@ -10,6 +10,10 @@
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "1.23.1",
+<<<<<<< HEAD
+=======
+    "@react-native-community/netinfo": "11.4.1",
+>>>>>>> 6b6d4c3 (Riya - OTP fix, offline mode, download button, accessibility)
     "@react-navigation/bottom-tabs": "^7.0.0",
     "@react-navigation/drawer": "^7.0.0",
     "@react-navigation/native": "^7.0.0",
@@ -19,20 +23,35 @@
     "expo": "~52.0.0",
     "expo-av": "~15.0.0",
     "expo-build-properties": "~0.13.3",
+<<<<<<< HEAD
     "expo-file-system": "~18.0.0",
+=======
+    "expo-file-system": "~18.0.12",
+>>>>>>> 6b6d4c3 (Riya - OTP fix, offline mode, download button, accessibility)
     "expo-image-picker": "~16.0.0",
     "expo-linear-gradient": "~14.0.0",
     "expo-status-bar": "~2.0.0",
     "i18next": "^23.0.0",
+<<<<<<< HEAD
     "lottie-react-native": "^7.3.6",
     "react": "18.3.1",
     "react-i18next": "^14.0.0",
     "react-native": "0.76.0",
+=======
+    "lottie-react-native": "7.1.0",
+    "react": "18.3.1",
+    "react-i18next": "^14.0.0",
+    "react-native": "0.76.9",
+>>>>>>> 6b6d4c3 (Riya - OTP fix, offline mode, download button, accessibility)
     "react-native-chart-kit": "^6.12.0",
     "react-native-gesture-handler": "~2.20.0",
     "react-native-reanimated": "~3.16.1",
     "react-native-safe-area-context": "4.12.0",
+<<<<<<< HEAD
     "react-native-screens": "~4.0.0",
+=======
+    "react-native-screens": "4.4.0",
+>>>>>>> 6b6d4c3 (Riya - OTP fix, offline mode, download button, accessibility)
     "react-native-svg": "15.8.0",
     "zustand": "^4.4.0"
   },
