@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, ImageSourcePropType, TextStyle } from 'react-native';
 import { useAccessibilityStore } from '../store/accessibilityStore';
-import { scaledFont } from '../utils/accessibility';
+import { useScaledFont } from '../utils/accessibility';
 import { useTranslation } from 'react-i18next';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
@@ -16,6 +16,8 @@ import { CustomHeader } from '../components/CustomHeader';
 import { ProgressBar } from '../components/ProgressBar';
 
 export const HomeScreen = () => {
+  const scaledFont = useScaledFont();
+  const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const { t: AppTranslations } = useTranslation();
   const { user: AppUserIdentity } = useAuthStore();
   const ScreenNavigation = useNavigation<any>();
@@ -189,7 +191,7 @@ export const HomeScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (scaledFont: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   banner: {
     margin: Spacing.lg,

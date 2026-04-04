@@ -10,27 +10,32 @@ import { useTranslation } from 'react-i18next';
 import { Colors } from '../../constants/colors';
 import { Spacing, Typography } from '../../constants/typography';
 import { LinearGradient } from 'expo-linear-gradient';
-import { register } from '../../services/auth.service';
+import { register, sendOtp, verifyOtp } from '../../services/auth.service';
 import { useNavigation } from '@react-navigation/native';
-import { scaledFont } from '../../utils/accessibility';
+import { useScaledFont } from '../../utils/accessibility';
 
 const { width } = Dimensions.get('window');
 
 const PHONE_REGEX = /^[6-9]\d{9}$/;
 
 export const RegisterScreen = () => {
+  const scaledFont = useScaledFont();
+  const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const { login: storeLogin } = useAuthStore();
   const { t: AppTranslations, i18n } = useTranslation();
   const navigation = useNavigation<any>();
   const ActiveLanguageCode = i18n.language;
 
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [fullName, setFullName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [otp, setOtp] = useState('');
   const [pin, setPin] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
   const [nameError, setNameError] = useState('');
   const [phoneError, setPhoneError] = useState('');
+  const [otpError, setOtpError] = useState('');
   const [pinError, setPinError] = useState('');
 
   const validateName = (value: string) => {
@@ -61,16 +66,51 @@ export const RegisterScreen = () => {
     }
   };
 
-  const isFormValid =
-    fullName.trim().length > 0 &&
-    PHONE_REGEX.test(phoneNumber.trim()) &&
-    pin.trim().length === 4;
+  const validateOtp = (value: string) => {
+    if (!value.trim()) {
+      setOtpError('OTP is required / ओटीपी आवश्यक है');
+    } else if (value.trim().length !== 6) {
+      setOtpError('OTP must be exactly 6 digits / ओटीपी ठीक 6 अंकों का होना चाहिए');
+    } else {
+      setOtpError('');
+    }
+  };
+
+  const handleSendOtp = async () => {
+    validatePhone(phoneNumber);
+    if (!PHONE_REGEX.test(phoneNumber.trim())) return;
+
+    try {
+      setIsLoading(true);
+      await sendOtp(phoneNumber.trim());
+      setStep(2);
+    } catch (error: any) {
+      setPhoneError(error?.response?.data?.message || error?.response?.data?.error || 'Failed to send OTP. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    validateOtp(otp);
+    if (otp.trim().length !== 6) return;
+
+    try {
+      setIsLoading(true);
+      await verifyOtp(phoneNumber.trim(), otp.trim());
+      setStep(3);
+    } catch (error: any) {
+      setOtpError(error?.response?.data?.message || error?.response?.data?.error || 'Invalid OTP. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleRegister = async () => {
     validateName(fullName);
-    validatePhone(phoneNumber);
     validatePin(pin);
-    if (!isFormValid) return;
+
+    if (fullName.trim().length === 0 || pin.trim().length !== 4) return;
 
     try {
       setIsLoading(true);
@@ -80,8 +120,8 @@ export const RegisterScreen = () => {
       const message =
         error?.response?.data?.message ||
         error?.response?.data?.error ||
-        'Registration failed. This phone number might already be registered.';
-      setPhoneError(message);
+        'Registration failed. Please try again.';
+      setPinError(message);
     } finally {
       setIsLoading(false);
     }
@@ -122,65 +162,108 @@ export const RegisterScreen = () => {
 
             <View style={styles.bottomSection}>
               <View style={styles.card}>
-                {/* Full Name */}
-                <View style={[styles.inputWrapper, nameError ? styles.inputError : null]}>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Full Name / पूरा नाम"
-                    placeholderTextColor="#AAA"
-                    value={fullName}
-                    onChangeText={(v) => { setFullName(v); validateName(v); }}
-                    autoCapitalize="words"
-                    accessible={true}
-                    accessibilityLabel="Full name input / पूरा नाम इनपुट"
-                    accessibilityHint="Enter your full name / अपना पूरा नाम दर्ज करें"
-                  />
-                </View>
-                {nameError ? <Text style={styles.errorText}>{nameError}</Text> : null}
+                {step === 1 && (
+                  <>
+                    <View style={[styles.inputWrapper, phoneError ? styles.inputError : null]}>
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Mobile Number / मोबाइल नंबर"
+                        placeholderTextColor="#AAA"
+                        keyboardType="phone-pad"
+                        maxLength={10}
+                        value={phoneNumber}
+                        onChangeText={(v) => { setPhoneNumber(v); validatePhone(v); }}
+                        accessible={true}
+                        accessibilityLabel="Mobile number input / मोबाइल नंबर इनपुट"
+                        accessibilityHint="Enter your 10-digit Indian mobile number / अपना 10-अंकीय भारतीय मोबाइल नंबर दर्ज करें"
+                      />
+                    </View>
+                    {phoneError ? <Text style={styles.errorText}>{phoneError}</Text> : null}
 
-                {/* Phone */}
-                <View style={[styles.inputWrapper, phoneError ? styles.inputError : null]}>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Mobile Number / मोबाइल नंबर"
-                    placeholderTextColor="#AAA"
-                    keyboardType="phone-pad"
-                    maxLength={10}
-                    value={phoneNumber}
-                    onChangeText={(v) => { setPhoneNumber(v); validatePhone(v); }}
-                    accessible={true}
-                    accessibilityLabel="Mobile number input / मोबाइल नंबर इनपुट"
-                    accessibilityHint="Enter your 10-digit Indian mobile number / अपना 10-अंकीय भारतीय मोबाइल नंबर दर्ज करें"
-                  />
-                </View>
-                {phoneError ? <Text style={styles.errorText}>{phoneError}</Text> : null}
+                    <Button
+                      title={isLoading ? '' : 'Send OTP / ओटीपी भेजें'}
+                      onPress={handleSendOtp}
+                      variant="primary"
+                      gradient={Colors.gradientAmber}
+                      style={[styles.registerBtn, (!PHONE_REGEX.test(phoneNumber.trim())) && styles.disabledBtn]}
+                      disabled={isLoading || !PHONE_REGEX.test(phoneNumber.trim())}
+                    />
+                  </>
+                )}
 
-                {/* PIN */}
-                <View style={[styles.inputWrapper, pinError ? styles.inputError : null]}>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="PIN / पिन (4 digits)"
-                    placeholderTextColor="#AAA"
-                    secureTextEntry
-                    keyboardType="numeric"
-                    maxLength={4}
-                    value={pin}
-                    onChangeText={(v) => { setPin(v); validatePin(v); }}
-                    accessible={true}
-                    accessibilityLabel="PIN input / पिन इनपुट"
-                    accessibilityHint="Enter your 4-digit secure PIN / अपना 4-अंकीय सुरक्षित पिन दर्ज करें"
-                  />
-                </View>
-                {pinError ? <Text style={styles.errorText}>{pinError}</Text> : null}
+                {step === 2 && (
+                  <>
+                    <View style={[styles.inputWrapper, otpError ? styles.inputError : null]}>
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Enter 6-digit OTP / 6-अंकीय ओटीपी दर्ज करें"
+                        placeholderTextColor="#AAA"
+                        keyboardType="numeric"
+                        maxLength={6}
+                        value={otp}
+                        onChangeText={(v) => { setOtp(v); validateOtp(v); }}
+                        accessible={true}
+                        accessibilityLabel="OTP input / ओटीपी इनपुट"
+                        accessibilityHint="Enter the 6-digit OTP sent to your phone / आपके फोन पर भेजा गया 6-अंकीय ओटीपी दर्ज करें"
+                      />
+                    </View>
+                    {otpError ? <Text style={styles.errorText}>{otpError}</Text> : null}
 
-                <Button
-                  title={isLoading ? '' : 'Register / खाता बनाएं'}
-                  onPress={handleRegister}
-                  variant="primary"
-                  gradient={Colors.gradientAmber}
-                  style={[styles.registerBtn, !isFormValid && styles.disabledBtn]}
-                  disabled={isLoading || !isFormValid}
-                />
+                    <Button
+                      title={isLoading ? '' : 'Verify OTP / ओटीपी सत्यापित करें'}
+                      onPress={handleVerifyOtp}
+                      variant="primary"
+                      gradient={Colors.gradientAmber}
+                      style={[styles.registerBtn, (otp.trim().length !== 6) && styles.disabledBtn]}
+                      disabled={isLoading || otp.trim().length !== 6}
+                    />
+                  </>
+                )}
+
+                {step === 3 && (
+                  <>
+                    <View style={[styles.inputWrapper, nameError ? styles.inputError : null]}>
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Full Name / पूरा नाम"
+                        placeholderTextColor="#AAA"
+                        value={fullName}
+                        onChangeText={(v) => { setFullName(v); validateName(v); }}
+                        autoCapitalize="words"
+                        accessible={true}
+                        accessibilityLabel="Full name input / पूरा नाम इनपुट"
+                        accessibilityHint="Enter your full name / अपना पूरा नाम दर्ज करें"
+                      />
+                    </View>
+                    {nameError ? <Text style={styles.errorText}>{nameError}</Text> : null}
+
+                    <View style={[styles.inputWrapper, pinError ? styles.inputError : null]}>
+                      <TextInput
+                        style={styles.input}
+                        placeholder="PIN / पिन (4 digits)"
+                        placeholderTextColor="#AAA"
+                        secureTextEntry
+                        keyboardType="numeric"
+                        maxLength={4}
+                        value={pin}
+                        onChangeText={(v) => { setPin(v); validatePin(v); }}
+                        accessible={true}
+                        accessibilityLabel="PIN input / पिन इनपुट"
+                        accessibilityHint="Enter your 4-digit secure PIN / अपना 4-अंकीय सुरक्षित पिन दर्ज करें"
+                      />
+                    </View>
+                    {pinError ? <Text style={styles.errorText}>{pinError}</Text> : null}
+
+                    <Button
+                      title={isLoading ? '' : 'Complete Registration / खाता बनाएं'}
+                      onPress={handleRegister}
+                      variant="primary"
+                      gradient={Colors.gradientAmber}
+                      style={[styles.registerBtn, (fullName.trim().length === 0 || pin.trim().length !== 4) && styles.disabledBtn]}
+                      disabled={isLoading || fullName.trim().length === 0 || pin.trim().length !== 4}
+                    />
+                  </>
+                )}
                 {isLoading && (
                   <ActivityIndicator
                     style={styles.loadingIndicator}
@@ -210,7 +293,7 @@ export const RegisterScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (scaledFont: any) => StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1 },
   topBar: { padding: Spacing.md },

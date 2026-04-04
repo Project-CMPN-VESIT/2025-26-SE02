@@ -9,9 +9,11 @@ import { MOCK_HEALTH_CATEGORIES, MOCK_HEALTH_ARTICLES } from '../data/mockData';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CustomHeader } from '../components/CustomHeader';
-import { scaledFont } from '../utils/accessibility';
+import { useScaledFont } from '../utils/accessibility';
 
 export const HealthScreen = () => {
+  const scaledFont = useScaledFont();
+  const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const { t: AppTranslations } = useTranslation();
   const [ActiveSelectedArticle, setActiveSelectedArticle] = React.useState<typeof MOCK_HEALTH_ARTICLES[0] | null>(null);
 
@@ -164,7 +166,7 @@ export const HealthScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (scaledFont: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   listContent: { paddingBottom: 40 },
   categoriesSection: { paddingVertical: Spacing.md },

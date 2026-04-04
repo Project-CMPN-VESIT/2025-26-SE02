@@ -10,9 +10,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { CustomHeader } from '../components/CustomHeader';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { scaledFont } from '../utils/accessibility';
+import { useScaledFont } from '../utils/accessibility';
 
 export const SkillsCategoriesScreen = () => {
+  const scaledFont = useScaledFont();
+  const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const navigation = useNavigation<StackNavigationProp<any>>();
   const { t: AppTranslations } = useTranslation();
   const [ActiveSelectedCourse, setActiveSelectedCourse] = React.useState<typeof MOCK_COURSES[0] | null>(null);
@@ -167,7 +169,7 @@ export const SkillsCategoriesScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (scaledFont: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   listContent: { paddingBottom: 40 },
   sectionHeader: { paddingHorizontal: Spacing.lg, marginTop: Spacing.lg, marginBottom: Spacing.md },

@@ -1,122 +1,140 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, ActivityIndicator, ViewStyle, TextStyle, StyleProp } from 'react-native';
+import {
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  ActivityIndicator,
+  ViewStyle,
+  TextStyle,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../constants/colors';
-import { Typography, Spacing } from '../constants/typography';
-import { scaledFont } from '../utils/accessibility';
+import { Typography } from '../constants/typography';
 
-interface Props {
+interface ButtonProps {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'outlined' | 'ghost';
-  size?: 'sm' | 'md' | 'lg';
-  loading?: boolean;
+  variant?: 'primary' | 'secondary' | 'outline';
   disabled?: boolean;
-  style?: StyleProp<ViewStyle>;
-  textStyle?: StyleProp<TextStyle>;
-  icon?: React.ReactNode;
+  loading?: boolean;
+  style?: ViewStyle;
+  textStyle?: TextStyle;
   gradient?: string[];
   accessibilityLabel?: string;
   accessibilityHint?: string;
 }
 
-export const Button: React.FC<Props> = ({
-  title, onPress, variant = 'primary', size = 'md',
-  loading = false, disabled = false, style, textStyle, icon, gradient,
-  accessibilityLabel, accessibilityHint,
-}) => {
-  const isOutlined = variant === 'outlined';
-  const isGhost = variant === 'ghost';
-
-  const containerStyle = [
-    styles.base,
-    styles[size],
-    isOutlined && styles.outlined,
-    isGhost && styles.ghost,
-    disabled && styles.disabled,
-    style,
-  ];
-
-  const text = (
-    <Text style={[styles.text, styles[`text_${size}` as keyof typeof styles], isOutlined && styles.textOutlined, isGhost && styles.textGhost, textStyle]}>
-      {icon && <>{icon} </>}{title}
-    </Text>
-  );
-
-  if (loading) {
-    return (
-      <TouchableOpacity
-        style={containerStyle}
-        disabled
-        activeOpacity={0.8}
-        accessible={true}
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel || title}
-        accessibilityState={{ busy: true, disabled: true }}
-      >
-        <ActivityIndicator color={isOutlined ? Colors.primary : Colors.white} />
-      </TouchableOpacity>
-    );
-  }
-
-  if (gradient && !isOutlined) {
+export const Button = ({
+  title,
+  onPress,
+  variant = 'primary',
+  disabled = false,
+  loading = false,
+  style,
+  textStyle,
+  gradient,
+  accessibilityLabel,
+  accessibilityHint,
+}: ButtonProps) => {
+  if (gradient && !disabled) {
     return (
       <TouchableOpacity
         onPress={onPress}
-        disabled={disabled}
-        activeOpacity={0.85}
-        style={[styles.gradientWrapper, style]}
+        disabled={disabled || loading}
         accessible={true}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel || title}
         accessibilityHint={accessibilityHint}
-        accessibilityState={{ disabled }}
+        accessibilityState={{ disabled: disabled || loading }}
+        style={[styles.container, style]}
       >
-        <LinearGradient colors={gradient as any} style={[styles.base, styles[size]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
-          {text}
+        <LinearGradient
+          colors={gradient as any}
+          style={styles.gradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+        >
+          {loading ? (
+            <ActivityIndicator color={Colors.white} size="small" />
+          ) : (
+            <Text style={[styles.text, textStyle]}>{title}</Text>
+          )}
         </LinearGradient>
       </TouchableOpacity>
     );
   }
 
-  const bgColor = variant === 'primary' ? Colors.primary : variant === 'secondary' ? Colors.secondary : 'transparent';
-
   return (
     <TouchableOpacity
       onPress={onPress}
-      disabled={disabled}
-      activeOpacity={0.85}
-      style={[containerStyle, { backgroundColor: bgColor }]}
+      disabled={disabled || loading}
       accessible={true}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || title}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled: disabled || loading }}
+      style={[
+        styles.container,
+        variant === 'outline' && styles.outline,
+        variant === 'secondary' && styles.secondary,
+        disabled && styles.disabled,
+        style,
+      ]}
     >
-      {text}
+      {loading ? (
+        <ActivityIndicator color={Colors.white} size="small" />
+      ) : (
+        <Text
+          style={[
+            styles.text,
+            variant === 'outline' && styles.outlineText,
+            variant === 'secondary' && styles.secondaryText,
+            textStyle,
+          ]}
+        >
+          {title}
+        </Text>
+      )}
     </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
-  base: {
-    borderRadius: Spacing.borderRadius,
+  container: {
+    backgroundColor: Colors.primary,
+    borderRadius: 12,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    flexDirection: 'row',
-    minHeight: Spacing.tapTarget,
+    paddingHorizontal: 24,
   },
-  sm: { paddingHorizontal: 12, paddingVertical: 8, minHeight: 36 },
-  md: { paddingHorizontal: 20, paddingVertical: 12, minHeight: Spacing.tapTarget },
-  lg: { paddingHorizontal: 28, paddingVertical: 16, minHeight: 56 },
-  outlined: { borderWidth: 2, borderColor: Colors.secondary, backgroundColor: 'transparent' },
-  ghost: { backgroundColor: 'transparent' },
-  disabled: { opacity: 0.5 },
-  gradientWrapper: { borderRadius: Spacing.borderRadius, overflow: 'hidden' },
-  text: { color: Colors.white, fontWeight: Typography.fontWeightSemiBold, letterSpacing: 0.3 },
-  text_sm: { fontSize: scaledFont(Typography.fontSizeSM) },
-  text_md: { fontSize: scaledFont(Typography.fontSizeBase) },
-  text_lg: { fontSize: scaledFont(Typography.fontSizeMD) },
-  textOutlined: { color: Colors.secondary },
-  textGhost: { color: Colors.primary },
+  gradient: {
+    flex: 1,
+    width: '100%',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  text: {
+    color: Colors.white,
+    fontSize: Typography.fontSizeMD,
+    fontWeight: '700',
+  },
+  outline: {
+    backgroundColor: 'transparent',
+    borderWidth: 1.5,
+    borderColor: Colors.primary,
+  },
+  outlineText: {
+    color: Colors.primary,
+  },
+  secondary: {
+    backgroundColor: Colors.secondary,
+  },
+  secondaryText: {
+    color: Colors.white,
+  },
+  disabled: {
+    opacity: 0.5,
+  },
 });

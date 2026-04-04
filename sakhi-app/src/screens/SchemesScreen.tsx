@@ -9,9 +9,11 @@ import { MOCK_SCHEMES } from '../data/mockData';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CustomHeader } from '../components/CustomHeader';
-import { scaledFont } from '../utils/accessibility';
+import { useScaledFont } from '../utils/accessibility';
 
 export const SchemesScreen = () => {
+  const scaledFont = useScaledFont();
+  const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const { t: AppTranslations } = useTranslation();
   const [ActiveSelectedScheme, setActiveSelectedScheme] = React.useState<typeof MOCK_SCHEMES[0] | null>(null);
 
@@ -154,7 +156,7 @@ export const SchemesScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (scaledFont: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   header: { 
     paddingTop: 60, 

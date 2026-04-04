@@ -8,6 +8,11 @@ import { CustomHeader } from '../components/CustomHeader';
 import { Video, ResizeMode, Audio } from 'expo-av';
 import { getCourseById } from '../services/skills.service';
 
+import * as FileSystem from 'expo-file-system';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useScaledFont } from '../utils/accessibility';
+
+
 const { width } = Dimensions.get('window');
 const SAMPLE_VIDEO_URL = 'https://d23dyxeqlo5psv.cloudfront.net/big_buck_bunny.mp4';
 
@@ -21,6 +26,8 @@ const getOptimizedVideoUrl = (url: string) => {
 };
 
 export const LessonPlayerScreen = () => {
+  const scaledFont = useScaledFont();
+  const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const navigation = useNavigation<any>();
   const route = useRoute();
   const { course: initialCourse } = route.params as { course: any };
@@ -181,7 +188,7 @@ export const LessonPlayerScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (scaledFont: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.white },
   loadingText: { marginTop: 12, fontSize: 14, color: Colors.textSecondary },

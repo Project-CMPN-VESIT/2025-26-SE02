@@ -16,12 +16,14 @@ import { MOCK_USER, MOCK_COURSES } from '../data/mockData';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CustomHeader } from '../components/CustomHeader';
-import { scaledFont } from '../utils/accessibility';
+import { useScaledFont } from '../utils/accessibility';
 
 const { width } = Dimensions.get('window');
 const PHONE_REGEX = /^[6-9]\d{9}$/;
 
 export const ProfileScreen = () => {
+  const scaledFont = useScaledFont();
+  const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const { t: AppTranslations, i18n } = useTranslation();
   const { logout: UserLogoutAction, user } = useAuthStore();
   const [ActiveTabCategory, setActiveTabCategory] = useState<'skills' | 'products' | 'settings'>('skills');
@@ -332,7 +334,7 @@ export const ProfileScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (scaledFont: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   profileHeaderSection: {
     height: 240,

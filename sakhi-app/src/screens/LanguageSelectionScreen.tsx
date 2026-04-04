@@ -6,12 +6,14 @@ import { Spacing, Typography } from '../constants/typography';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuthStore } from '../store/authStore';
 import { useNavigation } from '@react-navigation/native';
-import { scaledFont } from '../utils/accessibility';
+import { useScaledFont } from '../utils/accessibility';
 import { CustomHeader } from '../components/CustomHeader';
 
 const { width } = Dimensions.get('window');
 
 export const LanguageSelectionScreen = () => {
+  const scaledFont = useScaledFont();
+  const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const { t: AppTranslations, i18n } = useTranslation();
   const navigation = useNavigation<any>();
 
@@ -77,7 +79,7 @@ export const LanguageSelectionScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (scaledFont: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   banner: { 
     height: '30%', 

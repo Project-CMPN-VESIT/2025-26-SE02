@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Colors } from '../constants/colors';
 import { Typography } from '../constants/typography';
-import { scaledFont } from '../utils/accessibility';
+import { useScaledFont } from '../utils/accessibility';
 
 export const PlaceholderScreen = ({ name }: { name: string }) => (
   <View style={styles.container}>
@@ -11,7 +11,7 @@ export const PlaceholderScreen = ({ name }: { name: string }) => (
   </View>
 );
 
-const styles = StyleSheet.create({
+const createStyles = (scaledFont: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,

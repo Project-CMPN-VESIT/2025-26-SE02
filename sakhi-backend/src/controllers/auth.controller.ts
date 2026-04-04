@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import axios from 'axios';
 import prisma from '../utils/prisma';
 import redis from '../utils/redis';
 
@@ -26,8 +27,39 @@ export const sendOtp = async (req: Request, res: Response): Promise<void> => {
     // Store OTP in Redis: key = otp:<phoneNumber>
     await redis.set(`otp:${phoneNumber}`, otp, 'EX', ttlSeconds);
 
-    // In production: send via SMS (Twilio / Fast2SMS / MSG91)
+    // Always log the OTP to console as a manual-testing fallback
     console.log(`[OTP] Phone: ${phoneNumber}  OTP: ${otp}`);
+
+    // Try to send a real SMS via Fast2SMS (fails gracefully)
+    try {
+      const fast2smsApiKey = process.env.FAST2SMS_API_KEY;
+      if (fast2smsApiKey) {
+        // Strip country code if present (Fast2SMS expects 10-digit number, no +91)
+        const digitsOnly = phoneNumber.replace(/^\+?91/, '').replace(/\D/g, '');
+
+        await axios.post(
+          'https://www.fast2sms.com/dev/bulkV2',
+          {
+            route: 'otp',
+            variables_values: otp,
+            numbers: digitsOnly,
+          },
+          {
+            headers: {
+              authorization: fast2smsApiKey,
+              'Content-Type': 'application/json',
+            },
+          }
+        );
+        console.log(`[OTP] SMS sent via Fast2SMS to ${digitsOnly}`);
+      } else {
+        console.warn('[OTP] FAST2SMS_API_KEY not set — skipping SMS, use console OTP above for testing');
+      }
+    } catch (smsError: any) {
+      // Non-fatal: OTP is already in Redis, just log and proceed
+      console.error('[OTP] Fast2SMS delivery failed:', smsError?.response?.data || smsError?.message);
+      console.log(`[OTP] Fallback — use this OTP for testing: ${otp}`);
+    }
 
     res.json({ message: 'OTP sent successfully', expiresIn: ttlSeconds });
   } catch (error) {

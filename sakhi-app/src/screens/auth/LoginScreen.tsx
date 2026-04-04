@@ -12,13 +12,15 @@ import { Spacing, Typography } from '../../constants/typography';
 import { LinearGradient } from 'expo-linear-gradient';
 import { login } from '../../services/auth.service';
 import { useNavigation } from '@react-navigation/native';
-import { scaledFont } from '../../utils/accessibility';
+import { useScaledFont } from '../../utils/accessibility';
 
 const { width } = Dimensions.get('window');
 
 const PHONE_REGEX = /^[6-9]\d{9}$/;
 
 export const LoginScreen = () => {
+  const scaledFont = useScaledFont();
+  const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const { loginAsGuest: GuestLoginAction, login: storeLogin } = useAuthStore();
   const { t: AppTranslations, i18n } = useTranslation();
   const navigation = useNavigation<any>();
@@ -231,7 +233,7 @@ export const LoginScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (scaledFont: any) => StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1 },
   topSection: {

@@ -9,11 +9,13 @@ import { INSIGHTS_DATA } from '../data/mockData';
 import { LineChart } from 'react-native-chart-kit';
 import { BilingualText } from '../components/BilingualText';
 import { Ionicons } from '@expo/vector-icons';
-import { scaledFont } from '../utils/accessibility';
+import { useScaledFont } from '../utils/accessibility';
 
 const { width } = Dimensions.get('window');
 
 export const BusinessInsightsScreen = () => {
+  const scaledFont = useScaledFont();
+  const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const { t: AppTranslations } = useTranslation();
 
   const InsightStatCardComponent = ({ label, value, icon, color }: any) => (
@@ -106,7 +108,7 @@ export const BusinessInsightsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (scaledFont: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   content: { padding: Spacing.lg },
   sectionTitle: { fontSize: scaledFont(18), fontWeight: '800', color: Colors.textPrimary, marginBottom: Spacing.md },
