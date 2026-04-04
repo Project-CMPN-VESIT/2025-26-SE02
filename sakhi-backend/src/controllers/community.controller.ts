@@ -1,6 +1,22 @@
 import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth.middleware';
 import prisma from '../utils/prisma';
+import { sendPushNotification } from '../services/notification.service';
+import { uploadStream } from '../config/cloudinary';
+import multer from 'multer';
+
+const storage = multer.memoryStorage();
+export const postUpload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
+  fileFilter: (_req: any, file: any, cb: any) => {
+    if (!file.mimetype.startsWith('image/')) {
+      cb(new Error('Only image files are allowed'));
+      return;
+    }
+    cb(null, true);
+  },
+}).single('image');
 
 // ─── Posts ───────────────────────────────────────────────────────────────────
 
@@ -24,15 +40,61 @@ export const getPosts = async (req: Request, res: Response): Promise<void> => {
 export const createPost = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user?.userId;
-    const { content, imageUrl } = req.body;
+    const { content } = req.body;
+    let { imageUrl } = req.body;
+
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+    if (req.file) {
+      const { secure_url } = await uploadStream(req.file.buffer, 'sakhi/posts');
+      imageUrl = secure_url;
+    }
 
     const post = await prisma.post.create({
       data: { userId: userId as string, content, imageUrl },
       include: { user: { select: { profile: true } } },
     });
+
+    // Send push notification to all followers
+    const currentUser = await prisma.user.findUnique({
+      where: { id: userId as string },
+      include: { followers: true, profile: true }
+    });
+
+    if (currentUser?.followers?.length) {
+      const authorName = currentUser.profile?.fullName || 'Someone you follow';
+      const bodySnippet = content.length > 50 ? content.substring(0, 50) + '...' : content;
+      
+      const notifyPromises = currentUser.followers.map((follower: any) =>
+        sendPushNotification(follower.id, `New Post by ${authorName}`, bodySnippet, { postId: post.id })
+      );
+      await Promise.all(notifyPromises);
+    }
+
     res.status(201).json(post);
   } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const deletePost = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    const postId = req.params.id as string;
+    if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+    const post = await prisma.post.findUnique({ where: { id: postId } });
+    if (!post) { res.status(404).json({ error: 'Post not found' }); return; }
+    if (post.userId !== userId) { res.status(403).json({ error: 'Forbidden' }); return; }
+
+    // Delete related comments and likes first to maintain referential integrity without cascade
+    await prisma.comment.deleteMany({ where: { postId } });
+    await prisma.like.deleteMany({ where: { postId } });
+    await prisma.post.delete({ where: { id: postId } });
+
+    res.json({ message: 'Post deleted successfully' });
+  } catch (error) {
+    console.error(error);
     res.status(500).json({ error: 'Internal server error' });
   }
 };

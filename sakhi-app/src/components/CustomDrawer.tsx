@@ -73,7 +73,7 @@ export const CustomDrawer = () => {
         <View style={styles.header}>
           <Avatar size={60} />
           <View style={styles.userInfo}>
-            <Text style={styles.userName}>{user?.name || 'Guest User'}</Text>
+            <Text style={styles.userName}>{user?.profile?.fullName || 'Guest User'}</Text>
             <Text style={styles.userRole}>{t('welcome')}</Text>
           </View>
         </View>

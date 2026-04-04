@@ -1,84 +1,142 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform, Modal, Image } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform, Modal, Image, ActivityIndicator, RefreshControl, Alert, Share } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
 import { Card } from '../components/Card';
 import { BilingualText } from '../components/BilingualText';
 import { Avatar } from '../components/Avatar';
-import { MOCK_POSTS } from '../data/mockData';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CustomHeader } from '../components/CustomHeader';
+import * as ImagePicker from 'expo-image-picker';
+import { getPosts, createPost, likePost, addComment, deletePost } from '../services/community.service';
+import { useAuthStore } from '../store/authStore';
 
 export const CommunityScreen = () => {
   const { t: AppTranslations } = useTranslation();
-  const [CommunityPostsFeed, setCommunityPostsFeed] = useState(MOCK_POSTS);
+  const { user } = useAuthStore();
+  const [CommunityPostsFeed, setCommunityPostsFeed] = useState<any[]>([]);
   const [ActiveCommentingPostId, setActiveCommentingPostId] = useState<string | null>(null);
   const [NewCommentInput, setNewCommentInput] = useState('');
   const [CreatePostModalVisibility, setCreatePostModalVisibility] = useState(false);
   const [EnglishPostBody, setEnglishPostBody] = useState('');
   const [HindiPostBody, setHindiPostBody] = useState('');
   const [PostCategorySelection, setPostCategorySelection] = useState('Success Story');
+  const [SelectedImage, setSelectedImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const SubmitNewPostAction = () => {
-    if (!EnglishPostBody.trim() && !HindiPostBody.trim()) return;
+  const formatPost = (p: any, currentUserId?: string) => ({
+    id: p.id,
+    user_name: p.user?.profile?.fullName || 'Anonymous',
+    user_avatar: p.user?.profile?.avatarUrl || null,
+    time_ago: new Date(p.createdAt).toLocaleDateString(),
+    category: 'Post',
+    body_en: p.content,
+    body_hi: '',
+    imageUrl: p.imageUrl || null,
+    likes: p._count?.likes || 0,
+    comments: p._count?.comments || 0,
+    liked: p.likes?.some((l: any) => l.userId === currentUserId) || false,
+    is_mine: p.userId === currentUserId,
+    comment_list: (p.comments || []).map((c: any) => ({
+      id: c.id,
+      user_name: c.user?.profile?.fullName || 'Anonymous',
+      user_avatar: c.user?.profile?.avatarUrl || null,
+      body: c.content,
+      time_ago: new Date(c.createdAt).toLocaleDateString(),
+      is_mine: c.userId === currentUserId
+    }))
+  });
 
-    const newPost = {
-      id: `post${Date.now()}`,
-      user_name: 'Priya Sharma', // Mock current user
-      user_avatar: null,
-      time_ago: 'Just now',
-      category: PostCategorySelection,
-      body_en: EnglishPostBody,
-      body_hi: HindiPostBody,
-      likes: 0,
-      comments: 0,
-      liked: false,
-      comment_list: []
-    };
-
-    setCommunityPostsFeed([newPost, ...CommunityPostsFeed]);
-    setCreatePostModalVisibility(false);
-    setEnglishPostBody('');
-    setHindiPostBody('');
+  const fetchPosts = async () => {
+    try {
+      setIsLoading(true);
+      const data = await getPosts();
+      setCommunityPostsFeed(data.map((p: any) => formatPost(p, user?.id)));
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const ToggleLikeAction = (postId: string) => {
-    setCommunityPostsFeed(prev => prev.map(post => {
-      if (post.id === postId) {
-        return {
-          ...post,
-          liked: !post.liked,
-          likes: post.liked ? post.likes - 1 : post.likes + 1
-        };
-      }
-      return post;
-    }));
+  useEffect(() => {
+    fetchPosts();
+  }, []);
+
+  const pickImage = async () => {
+    let result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      quality: 0.8,
+    });
+    if (!result.canceled) {
+      setSelectedImage(result.assets[0]);
+    }
   };
 
-  const AddNewCommentAction = () => {
+  const SubmitNewPostAction = async () => {
+    if (!EnglishPostBody.trim() && !HindiPostBody.trim() && !SelectedImage) return;
+
+    try {
+      const content = EnglishPostBody.trim() || HindiPostBody.trim();
+      const newPostRaw = await createPost(content, SelectedImage);
+      setCommunityPostsFeed([formatPost(newPostRaw, user?.id), ...CommunityPostsFeed]);
+      setCreatePostModalVisibility(false);
+      setEnglishPostBody('');
+      setHindiPostBody('');
+      setSelectedImage(null);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const ToggleLikeAction = async (postId: string) => {
+    try {
+      const result = await likePost(postId);
+      setCommunityPostsFeed(prev => prev.map(post => {
+        if (post.id === postId) {
+          return {
+            ...post,
+            liked: result.liked,
+            likes: result.liked ? post.likes + 1 : post.likes - 1
+          };
+        }
+        return post;
+      }));
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const AddNewCommentAction = async () => {
     if (!NewCommentInput.trim() || !ActiveCommentingPostId) return;
 
-    setCommunityPostsFeed(prev => prev.map(post => {
-      if (post.id === ActiveCommentingPostId) {
-        const commentObj = {
-          id: Math.random().toString(),
-          user_name: 'You',
-          user_avatar: null,
-          body: NewCommentInput,
-          time_ago: 'Just now',
-          is_mine: true
-        };
-        return {
-          ...post,
-          comments: post.comments + 1,
-          comment_list: [commentObj, ...(post.comment_list || [])]
-        };
-      }
-      return post;
-    }));
-    setNewCommentInput('');
+    try {
+      const newCommentRaw = await addComment(ActiveCommentingPostId, NewCommentInput);
+      setCommunityPostsFeed(prev => prev.map(post => {
+        if (post.id === ActiveCommentingPostId) {
+          const commentObj = {
+            id: newCommentRaw.id,
+            user_name: newCommentRaw.user?.profile?.fullName || 'You',
+            user_avatar: newCommentRaw.user?.profile?.avatarUrl || null,
+            body: newCommentRaw.content,
+            time_ago: 'Just now',
+            is_mine: true
+          };
+          return {
+            ...post,
+            comments: post.comments + 1,
+            comment_list: [commentObj, ...(post.comment_list || [])]
+          };
+        }
+        return post;
+      }));
+      setNewCommentInput('');
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const DeleteCommentAction = (postId: string, commentId: string) => {
@@ -92,6 +150,41 @@ export const CommunityScreen = () => {
       }
       return post;
     }));
+  };
+
+  const DeletePostAction = (postId: string) => {
+    Alert.alert(
+      AppTranslations('Delete Post') || 'Delete Post',
+      AppTranslations('Are you sure you want to delete this post?') || 'Are you sure you want to delete this post?',
+      [
+        { text: AppTranslations('Cancel') || 'Cancel', style: 'cancel' },
+        { 
+          text: AppTranslations('Delete') || 'Delete', 
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deletePost(postId);
+              setCommunityPostsFeed(prev => prev.filter(post => post.id !== postId));
+            } catch (e) {
+              console.error(e);
+              Alert.alert('Error', 'Failed to delete post');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const SharePostAction = async (item: any) => {
+    try {
+      const message = `${item.user_name} shared a post on Sakhi:\n\n${item.body_en || item.body_hi || ''}\n\nJoin Sakhi to see more!`;
+      await Share.share({
+        message,
+        title: 'Share from Sakhi',
+      });
+    } catch (error) {
+      console.error(error);
+    }
   };
 
   const PostItemRenderer = ({ item }: { item: typeof CommunityPostsFeed[0] }) => (
@@ -110,6 +203,11 @@ export const CommunityScreen = () => {
             </View>
           </View>
         </View>
+        {item.is_mine && (
+          <TouchableOpacity onPress={() => DeletePostAction(item.id)} style={{ padding: 4 }}>
+            <Ionicons name="trash-outline" size={20} color={Colors.error} />
+          </TouchableOpacity>
+        )}
       </View>
 
       <BilingualText
@@ -119,6 +217,9 @@ export const CommunityScreen = () => {
         hiStyle={styles.postBodyHi}
         showBoth
       />
+      {item.imageUrl && (
+        <Image source={{ uri: item.imageUrl }} style={{ width: '100%', height: 200, borderRadius: 12, marginTop: 10 }} resizeMode="cover" />
+      )}
 
       <View style={styles.divider} />
 
@@ -133,9 +234,9 @@ export const CommunityScreen = () => {
           <Text style={styles.actionText}>{item.comments}</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.actionBtn}>
+        <TouchableOpacity style={styles.actionBtn} onPress={() => SharePostAction(item)}>
           <Ionicons name="share-social-outline" size={18} color={Colors.textSecondary} />
-          <Text style={styles.actionText}>{AppTranslations('Share')}</Text>
+          <Text style={styles.actionText}>{AppTranslations('Share') || 'Share'}</Text>
         </TouchableOpacity>
       </View>
 
@@ -157,10 +258,12 @@ export const CommunityScreen = () => {
     <View style={styles.container}>
       <CustomHeader EnglishTitle="Community" HindiTitle="समाज" />
 
+      {isLoading && <ActivityIndicator size="large" color={Colors.primary} style={{ marginTop: 20 }} />}
       <FlatList
         data={CommunityPostsFeed}
         keyExtractor={(item) => item.id}
         renderItem={PostItemRenderer}
+        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={fetchPosts} />}
         ListHeaderComponent={
           <Card style={styles.shareCard}>
             <View style={styles.shareRow}>
@@ -296,10 +399,19 @@ export const CommunityScreen = () => {
                 multiline
               />
 
+              <TouchableOpacity style={{ marginTop: 15, flexDirection: 'row', alignItems: 'center' }} onPress={pickImage}>
+                <Ionicons name="image-outline" size={24} color={Colors.primary} />
+                <Text style={{ marginLeft: 8, color: Colors.primary }}>{SelectedImage ? 'Change Image' : 'Attach Image'}</Text>
+              </TouchableOpacity>
+              
+              {SelectedImage && (
+                <Image source={{ uri: SelectedImage.uri }} style={{ width: '100%', height: 150, borderRadius: 12, marginTop: 10 }} resizeMode="cover" />
+              )}
+
               <TouchableOpacity
-                style={[styles.mainBtn, (!EnglishPostBody.trim() && !HindiPostBody.trim()) && { opacity: 0.5 }]}
+                style={[styles.mainBtn, (!EnglishPostBody.trim() && !HindiPostBody.trim() && !SelectedImage) && { opacity: 0.5 }]}
                 onPress={SubmitNewPostAction}
-                disabled={!EnglishPostBody.trim() && !HindiPostBody.trim()}
+                disabled={!EnglishPostBody.trim() && !HindiPostBody.trim() && !SelectedImage}
               >
                 <Text style={styles.mainBtnText}>{AppTranslations('post' as any) || 'Post'}</Text>
               </TouchableOpacity>
