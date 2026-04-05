@@ -2,7 +2,8 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const api = axios.create({ 
-  baseURL: process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api/v1' 
+  baseURL: process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:3000/api/v1',
+  timeout: 30000, // 30 seconds
 });
 
 // Request Interceptor: Attach token

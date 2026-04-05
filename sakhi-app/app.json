@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "sakhi-app",
-    "slug": "sakhi-app",
+    "slug": "sakhi",
     "newArchEnabled": true,
     "version": "1.0.0",
     "orientation": "portrait",
@@ -13,7 +13,9 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "supportsTablet": true,
+      "bundleIdentifier": "com.anonymous.sakhiapp"
     },
     "android": {
       "adaptiveIcon": {
@@ -22,12 +24,14 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
+      "googleServicesFile": "./google-services.json",
       "package": "com.anonymous.sakhiapp"
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "@react-native-firebase/app",
       [
         "expo-build-properties",
         {
@@ -36,6 +40,12 @@
           }
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "51ed407b-d2b8-4f67-82a9-72a69862af43"
+      }
+    },
+    "owner": "bhavesh0910s-organization"
   }
 }

@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth.middleware';
 import prisma from '../utils/prisma';
+import { sendPushNotification } from '../services/notification.service';
 
 // ─── Products ────────────────────────────────────────────────────────────────
 
@@ -131,6 +132,14 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response): Promis
       where: { id },
       data: { status },
     });
+
+    // Notify user about order status change
+    await sendPushNotification(
+      order.userId,
+      'Order Status Updated',
+      `Your order #${order.id.slice(0,8)} is now ${status}`
+    );
+
     res.json(order);
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });

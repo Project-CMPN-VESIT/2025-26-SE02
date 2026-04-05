@@ -109,3 +109,21 @@ export const updateAvatar = async (req: AuthRequest, res: Response): Promise<voi
     res.status(500).json({ error: 'Internal server error' });
   }
 };
+
+export const saveFcmToken = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    const { token } = req.body;
+    if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+    await prisma.user.update({
+      where: { id: userId as string },
+      data: { fcmToken: token },
+    });
+
+    res.json({ success: true, message: 'FCM Token saved successfully' });
+  } catch (error) {
+    console.error('Error saving FCM token:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
