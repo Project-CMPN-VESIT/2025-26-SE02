@@ -1,3 +1,4 @@
+import { useNetworkStore } from '../store/networkStore';
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, ImageSourcePropType, TextStyle } from 'react-native';
 import { useAccessibilityStore } from '../store/accessibilityStore';
@@ -22,6 +23,7 @@ export const HomeScreen = () => {
   const { user: AppUserIdentity } = useAuthStore();
   const ScreenNavigation = useNavigation<any>();
   const { fontScale: GlobalFontScale } = useAccessibilityStore();
+  const { isOnline } = useNetworkStore();
 
   // Use mock user if guest or placeholder
   const ActiveUserProfile = AppUserIdentity?.id === 'guest' ? MOCK_USER : AppUserIdentity || MOCK_USER;
@@ -108,6 +110,13 @@ export const HomeScreen = () => {
   return (
     <View style={styles.container}>
       <CustomHeader EnglishTitle="Sakhi" HindiTitle="सखी" />
+      {isOnline === false && (
+        <View style={{ backgroundColor: '#FFC107', padding: 8, alignItems: 'center' }}>
+          <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 13 }}>
+            You are offline — showing cached content / आप ऑफलाइन हैं
+          </Text>
+        </View>
+      )}
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
         <WelcomeBanner />
 

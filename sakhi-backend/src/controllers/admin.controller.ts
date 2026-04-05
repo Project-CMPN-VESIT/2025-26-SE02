@@ -131,7 +131,7 @@ export const listUsers = async (req: Request, res: Response): Promise<void> => {
     const users = await prisma.user.findMany({
       select: {
         id: true,
-        phoneNumber: true,
+        email: true,
         role: true,
         createdAt: true,
         profile: { select: { fullName: true, avatarUrl: true } },
@@ -158,7 +158,7 @@ export const updateUserRole = async (req: Request, res: Response): Promise<void>
     const user = await prisma.user.update({
       where: { id },
       data: { role },
-      select: { id: true, phoneNumber: true, role: true },
+      select: { id: true, email: true, role: true },
     });
     res.json(user);
   } catch (error) {

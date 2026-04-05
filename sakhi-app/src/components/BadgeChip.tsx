@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, ViewStyle, StyleProp } from 'react-native';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
-import { useScaledFont } from '../utils/accessibility';
+import { useAccessibilityStore } from '../store/accessibilityStore';
 
 interface Props {
   labelEn: string;
@@ -12,13 +12,15 @@ interface Props {
   style?: StyleProp<ViewStyle>;
 }
 
-export const BadgeChip: React.FC<Props> = ({ 
-  labelEn, 
-  labelHi, 
-  icon, 
+export const BadgeChip: React.FC<Props> = ({
+  labelEn,
+  labelHi,
+  icon,
   color = Colors.secondary,
-  style 
+  style
 }) => {
+  const { fontScale } = useAccessibilityStore();
+
   return (
     <View
       style={[styles.container, { backgroundColor: color + '20', borderColor: color }, style]}
@@ -26,16 +28,16 @@ export const BadgeChip: React.FC<Props> = ({
       accessibilityRole="text"
       accessibilityLabel={`${labelHi} / ${labelEn}`}
     >
-      {icon && <Text style={styles.icon}>{icon}</Text>}
+      {icon && <Text style={[styles.icon, { fontSize: 16 * fontScale }]}>{icon}</Text>}
       <View>
-        <Text style={[styles.text, { color }]}>{labelHi}</Text>
-        <Text style={[styles.subtext, { color }]}>{labelEn}</Text>
+        <Text style={[styles.text, { color, fontSize: 12 * fontScale }]}>{labelHi}</Text>
+        <Text style={[styles.subtext, { color, fontSize: 10 * fontScale }]}>{labelEn}</Text>
       </View>
     </View>
   );
 };
 
-const createStyles = (scaledFont: any) => StyleSheet.create({
+const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -48,15 +50,12 @@ const createStyles = (scaledFont: any) => StyleSheet.create({
     alignSelf: 'flex-start',
   },
   icon: {
-    fontSize: scaledFont(16),
     marginRight: 6,
   },
   text: {
-    fontSize: scaledFont(12),
     fontWeight: Typography.fontWeightBold,
   },
   subtext: {
-    fontSize: scaledFont(10),
     opacity: 0.8,
   },
 });

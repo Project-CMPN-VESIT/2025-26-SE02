@@ -9,10 +9,10 @@ async function main() {
 
   // 1. Create a Default Admin & User
   const admin = await prisma.user.upsert({
-    where: { phoneNumber: '9999999999' },
+    where: { email: "admin@sakhi.com" },
     update: { pin: hashedPin, role: 'ADMIN' },
     create: {
-      phoneNumber: '9999999999',
+      email: "admin@sakhi.com",
       pin: hashedPin,
       role: 'ADMIN',
       profile: {

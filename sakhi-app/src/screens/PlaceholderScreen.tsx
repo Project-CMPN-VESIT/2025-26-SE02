@@ -2,16 +2,24 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Colors } from '../constants/colors';
 import { Typography } from '../constants/typography';
-import { useScaledFont } from '../utils/accessibility';
+import { useAccessibilityStore } from '../store/accessibilityStore';
 
-export const PlaceholderScreen = ({ name }: { name: string }) => (
-  <View style={styles.container}>
-    <Text style={styles.text}>{name} Screen</Text>
-    <Text style={styles.subtext}>Coming Soon...</Text>
-  </View>
-);
+export const PlaceholderScreen = ({ name }: { name: string }) => {
+  const { fontScale } = useAccessibilityStore();
 
-const createStyles = (scaledFont: any) => StyleSheet.create({
+  return (
+    <View style={styles.container}>
+      <Text style={[styles.text, { fontSize: Typography.fontSizeXL * fontScale }]}>
+        {name} Screen
+      </Text>
+      <Text style={[styles.subtext, { fontSize: Typography.fontSizeBase * fontScale }]}>
+        Coming Soon...
+      </Text>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -19,12 +27,10 @@ const createStyles = (scaledFont: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   text: {
-    fontSize: scaledFont(Typography.fontSizeXL),
     fontWeight: Typography.fontWeightBold,
     color: Colors.primary,
   },
   subtext: {
-    fontSize: scaledFont(Typography.fontSizeBase),
     color: Colors.textSecondary,
     marginTop: 8,
   },
