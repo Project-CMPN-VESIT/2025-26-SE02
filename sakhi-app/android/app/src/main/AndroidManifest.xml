@@ -27,7 +27,7 @@
         <category android:name="android.intent.category.DEFAULT"/>
         <category android:name="android.intent.category.BROWSABLE"/>
         <data android:scheme="com.anonymous.sakhiapp"/>
-        <data android:scheme="exp+sakhi-app"/>
+        <data android:scheme="exp+sakhi"/>
       </intent-filter>
     </activity>
   </application>
