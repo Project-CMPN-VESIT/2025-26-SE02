@@ -60,6 +60,12 @@ export const LessonPlayerScreen = () => {
         }
       } catch (error) {
         console.error(error);
+        // Fallback: use the course passed via navigation params
+        if (initialCourse.lessons?.length > 0) {
+          setActiveLesson(initialCourse.lessons[0]);
+        } else if (initialCourse.videoUrl) {
+          setActiveLesson({ titleEn: 'Introduction', videoUrl: initialCourse.videoUrl });
+        }
       } finally {
         setIsLoading(false);
       }

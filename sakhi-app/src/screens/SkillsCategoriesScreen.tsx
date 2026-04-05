@@ -49,6 +49,19 @@ export const SkillsCategoriesScreen = () => {
     );
   }
 
+  if (!isLoading && courses.length === 0) {
+    return (
+      <View style={styles.container}>
+        <CustomHeader EnglishTitle="Learn Skills" HindiTitle="कौशल सीखें" ShowBackButton />
+        <View style={styles.loadingContainer}>
+          <Text style={styles.loadingText}>
+            No courses available. Please connect to the internet and try again. / इंटरनेट से कनेक्ट करें।
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <CustomHeader EnglishTitle="Learn Skills" HindiTitle="कौशल सीखें" ShowBackButton />
