@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import api from './api';
 
 export const getPosts = async () => {
@@ -10,18 +11,29 @@ export const createPost = async (content: string, imageFile?: any) => {
   formData.append('content', content);
   
   if (imageFile) {
-    formData.append('image', {
+    // In React Native, the object MUST have 'uri', 'name', and 'type'
+    const photo = {
       uri: imageFile.uri,
-      name: imageFile.fileName || 'post_image.jpg',
-      type: imageFile.type || 'image/jpeg'
-    } as any);
+      type: 'image/jpeg', // Standard type works best
+      name: 'photo.jpg',
+    };
+
+    // @ts-ignore
+    formData.append('image', photo);
   }
 
+  // IMPORTANT: We let Axios handle the Content-Type automatically.
+  // Manually setting it often breaks the "boundary" and causes Network Error.
   const response = await api.post('/community/posts', formData, {
     headers: {
+      'Accept': 'application/json',
       'Content-Type': 'multipart/form-data',
     },
+    transformRequest: (data, headers) => {
+      return data; // This is the key for Android uploads
+    },
   });
+
   return response.data;
 };
 

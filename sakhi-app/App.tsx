@@ -4,7 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { initLanguage } from './src/i18n';
 import { useAuthStore } from './src/store/authStore';
-import messaging from '@react-native-firebase/messaging';
+import { getApp } from '@react-native-firebase/app';
+import { getMessaging, onMessage, onNotificationOpenedApp, getInitialNotification } from '@react-native-firebase/messaging';
 import { registerForPushNotificationsAsync } from './src/utils/notifications';
 import { Alert } from 'react-native';
 
@@ -26,13 +27,19 @@ export default function App() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      registerForPushNotificationsAsync().catch(console.error);
+      registerForPushNotificationsAsync().catch(err => {
+        console.warn('Notification registration failed:', err);
+      });
     }
   }, [isAuthenticated]);
 
   useEffect(() => {
-    // Handle foreground messages
-    const unsubscribe = messaging().onMessage(async remoteMessage => {
+    // Correct Modular Firebase initialization
+    const app = getApp();
+    const messaging = getMessaging(app);
+
+    // FOREGROUND MESSAGES
+    const unsubscribeOnMessage = onMessage(messaging, async remoteMessage => {
       console.log('Foreground Push Notification Received:', remoteMessage);
       Alert.alert(
         remoteMessage.notification?.title || 'Notification',
@@ -40,22 +47,20 @@ export default function App() {
       );
     });
 
-    // Handle notification opening while app is in background
-    const unsubscribeOnNotificationOpenedApp = messaging().onNotificationOpenedApp(remoteMessage => {
+    // BACKGROUND STATE
+    const unsubscribeOnNotificationOpenedApp = onNotificationOpenedApp(messaging, remoteMessage => {
       console.log('Notification caused app to open from background state:', remoteMessage.notification);
     });
 
-    // Check if app was opened from a terminated state via notification
-    messaging()
-      .getInitialNotification()
-      .then(remoteMessage => {
-        if (remoteMessage) {
-          console.log('Notification caused app to open from quit state:', remoteMessage.notification);
-        }
-      });
+    // QUIT STATE
+    getInitialNotification(messaging).then(remoteMessage => {
+      if (remoteMessage) {
+        console.log('Notification caused app to open from quit state:', remoteMessage.notification);
+      }
+    }).catch(err => console.error('getInitialNotification error:', err));
 
     return () => {
-      unsubscribe();
+      unsubscribeOnMessage();
       unsubscribeOnNotificationOpenedApp();
     };
   }, []);
