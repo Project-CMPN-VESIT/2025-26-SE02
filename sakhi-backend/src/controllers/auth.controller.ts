@@ -20,20 +20,6 @@ function generateOtp(): string {
 export const sendOtp = async (req: Request, res: Response): Promise<void> => {
   try {
     const { phoneNumber } = req.body;
-
-    // Check if user already exists
-    const existingUser = await prisma.user.findUnique({
-      where: { phoneNumber },
-    });
-
-    if (existingUser) {
-      res.status(400).json({
-        error: 'An account with this phone number already exists. Please log in instead.',
-        alreadyExists: true
-      });
-      return;
-    }
-
     const otp = generateOtp();
     const ttlSeconds = 300; // 5 minutes
 
@@ -91,27 +77,14 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    // Check if user already exists
-    const existingUser = await prisma.user.findUnique({
-      where: { phoneNumber },
-    });
-
-    if (existingUser) {
+    // Check OTP verification
+    const isVerified = await redis.get(`verified:${phoneNumber}`);
+    if (!isVerified) {
       res.status(400).json({
-        error: 'An account with this phone number already exists. Please log in instead.',
-        alreadyExists: true
+        error: 'Phone number not verified. Please send and verify OTP first.',
       });
       return;
     }
-
-    // Check OTP verification
-    // const isVerified = await redis.get(`verified:${phoneNumber}`);
-    // if (!isVerified) {
-    //   res.status(400).json({
-    //     error: 'Phone number not verified. Please send and verify OTP first.',
-    //   });
-    //   return;
-    // }
 
     const hashedPin = await bcrypt.hash(pin, 10);
 
