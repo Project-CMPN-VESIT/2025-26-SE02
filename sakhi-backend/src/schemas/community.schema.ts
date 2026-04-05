@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 export const createPostSchema = z.object({
-  content: z.string().min(1, 'Post content cannot be empty').max(2000),
-  imageUrl: z.string().url('Invalid image URL').optional().or(z.literal('')),
+  content: z.string().max(2000).optional(),
+  imageUrl: z.string().optional(),
 });
 
 export const addCommentSchema = z.object({

@@ -191,7 +191,7 @@ model Post {
   id        String    @id @default(uuid())
   userId    String
   user      User      @relation(fields: [userId], references: [id])
-  content   String    @db.Text
+  content   String?   @db.Text
   imageUrl  String?
   createdAt DateTime  @default(now())
   comments  Comment[]

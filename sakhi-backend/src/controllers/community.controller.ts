@@ -51,7 +51,7 @@ export const createPost = async (req: AuthRequest, res: Response): Promise<void>
     }
 
     const post = await prisma.post.create({
-      data: { userId: userId as string, content, imageUrl },
+      data: { userId: userId as string, content: content || '', imageUrl },
       include: { user: { select: { profile: true } } },
     });
 
@@ -63,7 +63,7 @@ export const createPost = async (req: AuthRequest, res: Response): Promise<void>
 
     if (currentUser?.followers?.length) {
       const authorName = currentUser.profile?.fullName || 'Someone you follow';
-      const bodySnippet = content.length > 50 ? content.substring(0, 50) + '...' : content;
+      const bodySnippet = content && content.length > 50 ? content.substring(0, 50) + '...' : (content || 'Viewed image post');
       
       const notifyPromises = currentUser.followers.map((follower: any) =>
         sendPushNotification(follower.id, `New Post by ${authorName}`, bodySnippet, { postId: post.id })
