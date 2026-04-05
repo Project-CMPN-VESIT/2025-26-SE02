@@ -51,25 +51,20 @@ export const sendOtp = async (req: Request, res: Response): Promise<void> => {
     // Send real email
     try {
       const transporter = createTransporter();
-      await transporter.sendMail({
-        from: `"Sakhi App — सखी" <${process.env.EMAIL_USER}>`,
-        to: email,
-        subject: 'Your Sakhi Verification Code / आपका सखी सत्यापन कोड',
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 400px; margin: 0 auto; padding: 20px;">
-            <h2 style="color: #F5A623;">Sakhi — सखी</h2>
-            <p style="color: #333;">Your verification OTP is:</p>
-            <h1 style="color: #333; font-size: 40px; letter-spacing: 10px; margin: 20px 0;">${otp}</h1>
-            <p style="color: #666;">This code is valid for 5 minutes.</p>
-            <p style="color: #666;">यह कोड 5 मिनट के लिए वैध है।</p>
-            <hr style="border: 1px solid #eee; margin: 20px 0;" />
-            <p style="color: #999; font-size: 12px;">If you did not request this, please ignore this email.</p>
-          </div>
-        `,
-      });
-      console.log(`[OTP] Email sent successfully to ${email}`);
+      await Promise.race([
+        transporter.sendMail({
+          from: `"Sakhi App" <${process.env.EMAIL_USER}>`,
+          to: email,
+          subject: 'Your Sakhi OTP Code',
+          html: `<div style="font-family:Arial;padding:20px;"><h2 style="color:#F5A623;">Sakhi — सखी</h2><p>Your OTP is:</p><h1 style="letter-spacing:10px;color:#333;">${otp}</h1><p>Valid for 5 minutes / 5 मिनट के लिए वैध है।</p></div>`,
+        }),
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Email timeout after 5s')), 5000)
+        ),
+      ]);
+      console.log(`[OTP] Email sent to ${email}`);
     } catch (emailError: any) {
-      console.error('[OTP] Email sending failed:', emailError?.message);
+      console.error('[OTP] Email failed:', emailError?.message);
       console.log(`[OTP] USE THIS OTP FOR TESTING: ${otp}`);
     }
 

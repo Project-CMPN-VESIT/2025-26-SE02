@@ -6,7 +6,6 @@ import {
 } from 'react-native';
 import { Button } from '../../components/Button';
 import { useAuthStore } from '../../store/authStore';
-import { useTranslation } from 'react-i18next';
 import { Colors } from '../../constants/colors';
 import { Spacing, Typography } from '../../constants/typography';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -14,12 +13,10 @@ import { sendOtp, verifyOtp, register } from '../../services/auth.service';
 import { useNavigation } from '@react-navigation/native';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 type Step = 'email' | 'otp' | 'details';
 
 export const RegisterScreen = () => {
   const { login: storeLogin } = useAuthStore();
-  const { i18n } = useTranslation();
   const navigation = useNavigation<any>();
 
   const [step, setStep] = useState<Step>('email');
@@ -44,9 +41,7 @@ export const RegisterScreen = () => {
       await sendOtp(email.trim());
       setStep('otp');
     } catch (error: any) {
-      setEmailError(
-        error?.response?.data?.error || 'Failed to send OTP. Please try again.'
-      );
+      setEmailError(error?.response?.data?.error || 'Failed to send OTP. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -63,9 +58,7 @@ export const RegisterScreen = () => {
       await verifyOtp(email.trim(), otp.trim());
       setStep('details');
     } catch (error: any) {
-      setOtpError(
-        error?.response?.data?.error || 'Invalid OTP. Please try again.'
-      );
+      setOtpError(error?.response?.data?.error || 'Invalid OTP. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -82,16 +75,12 @@ export const RegisterScreen = () => {
       valid = false;
     } else { setPinError(''); }
     if (!valid) return;
-
     try {
       setIsLoading(true);
       const user = await register(email.trim(), pin.trim(), fullName.trim());
       await storeLogin(user, user.accessToken || '');
     } catch (error: any) {
-      Alert.alert(
-        'Registration Failed',
-        error?.response?.data?.error || 'Registration failed. Please try again.'
-      );
+      Alert.alert('Registration Failed', error?.response?.data?.error || 'Registration failed. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -126,14 +115,9 @@ export const RegisterScreen = () => {
             <View style={styles.topSection}>
               <Text style={styles.title}>Create Account</Text>
               <Text style={styles.subtitle}>Join the Sakhi Community / सखी समुदाय से जुड़ें</Text>
-
-              {/* Step indicator */}
               <View style={styles.stepRow}>
-                {(['email', 'otp', 'details'] as Step[]).map((s, i) => (
-                  <View
-                    key={s}
-                    style={[styles.stepDot, step === s && styles.stepDotActive]}
-                  />
+                {(['email', 'otp', 'details'] as Step[]).map((s) => (
+                  <View key={s} style={[styles.stepDot, step === s && styles.stepDotActive]} />
                 ))}
               </View>
             </View>
@@ -141,7 +125,6 @@ export const RegisterScreen = () => {
             <View style={styles.bottomSection}>
               <View style={styles.card}>
 
-                {/* STEP 1 — Email */}
                 {step === 'email' && (
                   <>
                     <Text style={styles.stepTitle}>Step 1: Enter your Email</Text>
@@ -173,7 +156,6 @@ export const RegisterScreen = () => {
                   </>
                 )}
 
-                {/* STEP 2 — OTP */}
                 {step === 'otp' && (
                   <>
                     <Text style={styles.stepTitle}>Step 2: Enter OTP</Text>
@@ -214,7 +196,6 @@ export const RegisterScreen = () => {
                   </>
                 )}
 
-                {/* STEP 3 — Details */}
                 {step === 'details' && (
                   <>
                     <Text style={styles.stepTitle}>Step 3: Create your Profile</Text>
@@ -265,11 +246,9 @@ export const RegisterScreen = () => {
                   onPress={() => navigation.navigate('Auth')}
                   accessible={true}
                   accessibilityRole="button"
-                  accessibilityLabel="Already have account, login / पहले से खाता है, लॉगिन करें"
+                  accessibilityLabel="Already have account login / पहले से खाता है लॉगिन करें"
                 >
-                  <Text style={styles.subtleText}>
-                    Already have an account? Login / लॉगिन करें
-                  </Text>
+                  <Text style={styles.subtleText}>Already have an account? Login / लॉगिन करें</Text>
                 </TouchableOpacity>
               </View>
             </View>
