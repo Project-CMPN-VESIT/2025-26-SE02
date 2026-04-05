@@ -14,8 +14,3 @@ export const updateAvatar = async (avatarUrl: string) => {
   const response = await api.post('/users/me/avatar', { avatarUrl });
   return response.data;
 };
-
-export const saveFcmToken = async (token: string) => {
-  const response = await api.post('/users/fcm-token', { token });
-  return response.data;
-};

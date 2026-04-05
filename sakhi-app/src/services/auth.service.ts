@@ -6,8 +6,7 @@ export const login = async (phoneNumber: string, pin: string) => {
   const { accessToken, refreshToken, user } = response.data;
   await AsyncStorage.setItem('accessToken', accessToken);
   await AsyncStorage.setItem('refreshToken', refreshToken);
-  api.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
-  return { ...user, accessToken };
+  return user;
 };
 
 export const register = async (phoneNumber: string, pin: string, fullName: string) => {
@@ -15,12 +14,10 @@ export const register = async (phoneNumber: string, pin: string, fullName: strin
   const { accessToken, refreshToken, user } = response.data;
   await AsyncStorage.setItem('accessToken', accessToken);
   await AsyncStorage.setItem('refreshToken', refreshToken);
-  api.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
-  return { ...user, accessToken };
+  return user;
 };
 
 export const logout = async () => {
   await api.post('/auth/logout');
   await AsyncStorage.multiRemove(['accessToken', 'refreshToken']);
-  delete api.defaults.headers.common['Authorization'];
 };
