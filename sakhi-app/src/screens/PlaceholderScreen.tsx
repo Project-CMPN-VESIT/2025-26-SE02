@@ -2,13 +2,22 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Colors } from '../constants/colors';
 import { Typography } from '../constants/typography';
+import { useAccessibilityStore } from '../store/accessibilityStore';
 
-export const PlaceholderScreen = ({ name }: { name: string }) => (
-  <View style={styles.container}>
-    <Text style={styles.text}>{name} Screen</Text>
-    <Text style={styles.subtext}>Coming Soon...</Text>
-  </View>
-);
+export const PlaceholderScreen = ({ name }: { name: string }) => {
+  const { fontScale } = useAccessibilityStore();
+
+  return (
+    <View style={styles.container}>
+      <Text style={[styles.text, { fontSize: Typography.fontSizeXL * fontScale }]}>
+        {name} Screen
+      </Text>
+      <Text style={[styles.subtext, { fontSize: Typography.fontSizeBase * fontScale }]}>
+        Coming Soon...
+      </Text>
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
   container: {
@@ -18,12 +27,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   text: {
-    fontSize: Typography.fontSizeXL,
     fontWeight: Typography.fontWeightBold,
     color: Colors.primary,
   },
   subtext: {
-    fontSize: Typography.fontSizeBase,
     color: Colors.textSecondary,
     marginTop: 8,
   },

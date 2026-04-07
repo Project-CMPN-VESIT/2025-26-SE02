@@ -1,6 +1,8 @@
+import { useNetworkStore } from '../store/networkStore';
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, ImageSourcePropType, TextStyle } from 'react-native';
 import { useAccessibilityStore } from '../store/accessibilityStore';
+import { useScaledFont } from '../utils/accessibility';
 import { useTranslation } from 'react-i18next';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
@@ -15,11 +17,14 @@ import { CustomHeader } from '../components/CustomHeader';
 import { ProgressBar } from '../components/ProgressBar';
 
 export const HomeScreen = () => {
+  const scaledFont = useScaledFont();
+  const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const { t: AppTranslations } = useTranslation();
   const { user: AppUserIdentity } = useAuthStore();
   const ScreenNavigation = useNavigation<any>();
   const { fontScale: GlobalFontScale } = useAccessibilityStore();
-  
+  const { isOnline } = useNetworkStore();
+
   // Use mock user if guest or placeholder
   const ActiveUserProfile = AppUserIdentity?.id === 'guest' ? MOCK_USER : AppUserIdentity || MOCK_USER;
 
@@ -50,21 +55,27 @@ export const HomeScreen = () => {
   ];
 
   const FeatureCardComponent = ({ EnglishTitle, HindiTitle, DisplayImage, NavigationTarget }: { EnglishTitle: string, HindiTitle: string, DisplayImage: ImageSourcePropType, NavigationTarget: string }) => (
-    <Card 
-      onPress={() => ScreenNavigation.navigate(NavigationTarget)} 
+    <Card
+      onPress={() => ScreenNavigation.navigate(NavigationTarget)}
       style={styles.featureCard}
     >
       <View style={styles.featureContent}>
-        <Image source={DisplayImage} style={styles.featureImage} />
+        <Image
+          source={DisplayImage}
+          style={styles.featureImage}
+          accessible={true}
+          accessibilityRole="image"
+          accessibilityLabel={`${EnglishTitle} illustration / ${HindiTitle} चित्र`}
+        />
         <View style={styles.featureOverlay}>
-          <LinearGradient 
-            colors={['transparent', 'rgba(0,0,0,0.8)']} 
+          <LinearGradient
+            colors={['transparent', 'rgba(0,0,0,0.8)']}
             style={styles.featureGradient}
           />
-          <BilingualText 
-            textEn={EnglishTitle} 
-            textHi={HindiTitle} 
-            style={styles.featureTitle} 
+          <BilingualText
+            textEn={EnglishTitle}
+            textHi={HindiTitle}
+            style={styles.featureTitle}
             hiStyle={styles.featureTitleHi}
             showBoth
           />
@@ -74,21 +85,24 @@ export const HomeScreen = () => {
   );
 
   const WelcomeBanner = () => (
-    <LinearGradient 
-      colors={['#FFAD60', '#FF6F61']} 
-      style={styles.banner} 
-      start={{x:0, y:0}} 
-      end={{x:1, y:1}}
+    <LinearGradient
+      colors={['#FFAD60', '#FF6F61']}
+      style={styles.banner}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
     >
       <View style={styles.bannerTextContent}>
         <Text style={styles.bannerGreeting}>{AppTranslations('Welcome')},</Text>
         <Text style={styles.bannerName}>{ActiveUserProfile.profile?.fullName || 'Sakhi'}!</Text>
         <Text style={styles.bannerSub}>{AppTranslations('Onboarding 1 Desc')}</Text>
       </View>
-      <Image 
-        source={require('../../assets/images/profile.png')} 
+      <Image
+        source={require('../../assets/images/profile.png')}
         style={styles.bannerImage}
         resizeMode="cover"
+        accessible={true}
+        accessibilityRole="image"
+        accessibilityLabel="Welcome banner profile image / स्वागत बैनर प्रोफाइल छवि"
       />
     </LinearGradient>
   );
@@ -96,6 +110,13 @@ export const HomeScreen = () => {
   return (
     <View style={styles.container}>
       <CustomHeader EnglishTitle="Sakhi" HindiTitle="सखी" />
+      {isOnline === false && (
+        <View style={{ backgroundColor: '#FFC107', padding: 8, alignItems: 'center' }}>
+          <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 13 }}>
+            You are offline — showing cached content / आप ऑफलाइन हैं
+          </Text>
+        </View>
+      )}
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
         <WelcomeBanner />
 
@@ -106,11 +127,11 @@ export const HomeScreen = () => {
 
           <View style={styles.featureGrid}>
             {DashboardFeatures.map((feature) => (
-              <FeatureCardComponent 
+              <FeatureCardComponent
                 key={feature.id}
-                EnglishTitle={feature.EnglishTitle} 
-                HindiTitle={feature.HindiTitle} 
-                DisplayImage={feature.DisplayImage} 
+                EnglishTitle={feature.EnglishTitle}
+                HindiTitle={feature.HindiTitle}
+                DisplayImage={feature.DisplayImage}
                 NavigationTarget={feature.NavigationTarget}
               />
             ))}
@@ -141,7 +162,13 @@ export const HomeScreen = () => {
 
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, DynamicSectionTitle]}>{AppTranslations('Govt Schemes')}</Text>
-            <TouchableOpacity onPress={() => ScreenNavigation.navigate('Main', { screen: 'Schemes' })}>
+            <TouchableOpacity
+              onPress={() => ScreenNavigation.navigate('Main', { screen: 'Schemes' })}
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel="View all schemes / सभी योजनाएं देखें"
+              accessibilityHint="Opens the full government schemes list / पूरी सरकारी योजनाओं की सूची खोलता है"
+            >
               <Text style={styles.viewAll}>{AppTranslations('View More')}</Text>
             </TouchableOpacity>
           </View>
@@ -153,9 +180,9 @@ export const HomeScreen = () => {
                   <Text style={{ fontSize: 24 }}>{scheme.icon}</Text>
                 </View>
                 <View style={{ flex: 1, marginLeft: Spacing.md }}>
-                  <BilingualText 
-                    textEn={scheme.name_en} 
-                    textHi={scheme.name_hi} 
+                  <BilingualText
+                    textEn={scheme.name_en}
+                    textHi={scheme.name_hi}
                     style={styles.schemeName}
                     numberOfLines={1}
                   />
@@ -173,7 +200,7 @@ export const HomeScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (scaledFont: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   banner: {
     margin: Spacing.lg,
@@ -194,9 +221,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 1,
   },
-  bannerGreeting: { fontSize: 14, color: 'rgba(255,255,255,0.8)', fontWeight: '600' },
-  bannerName: { fontSize: 24, color: Colors.white, fontWeight: '900', marginBottom: 4 },
-  bannerSub: { fontSize: 11, color: Colors.white, opacity: 0.9, lineHeight: 14 },
+  bannerGreeting: { fontSize: scaledFont(14), color: 'rgba(255,255,255,0.8)', fontWeight: '600' },
+  bannerName: { fontSize: scaledFont(24), color: Colors.white, fontWeight: '900', marginBottom: 4 },
+  bannerSub: { fontSize: scaledFont(11), color: Colors.white, opacity: 0.9, lineHeight: 14 },
   bannerImage: {
     width: 140,
     height: '110%',
@@ -207,9 +234,9 @@ const styles = StyleSheet.create({
     opacity: 0.9,
   },
   content: { paddingHorizontal: Spacing.lg, paddingBottom: 40 },
-  sectionHeader: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: Spacing.md,
     marginTop: Spacing.xl,
@@ -221,11 +248,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 5,
   },
-  featureCard: { 
-    width: '48%', 
-    marginBottom: Spacing.md, 
-    padding: 0, 
-    overflow: 'hidden', 
+  featureCard: {
+    width: '48%',
+    marginBottom: Spacing.md,
+    padding: 0,
+    overflow: 'hidden',
     height: 150,
     borderRadius: 24,
     elevation: 5,
@@ -236,37 +263,37 @@ const styles = StyleSheet.create({
   },
   featureContent: { width: '100%', height: '100%' },
   featureImage: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
-  featureOverlay: { 
-    ...StyleSheet.absoluteFillObject, 
-    padding: Spacing.md, 
+  featureOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    padding: Spacing.md,
     justifyContent: 'center',
     alignItems: 'center',
   },
   featureGradient: { ...StyleSheet.absoluteFillObject },
-  featureTitle: { 
-    fontSize: 16, 
-    fontWeight: '900', 
-    color: Colors.white, 
+  featureTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: Colors.white,
     textAlign: 'center',
     textShadowColor: 'rgba(0,0,0,0.5)',
     textShadowOffset: { width: 1, height: 1 },
     textShadowRadius: 3,
   },
-  featureTitleHi: { 
-    fontSize: 13, 
-    color: 'rgba(255,255,255,0.95)', 
+  featureTitleHi: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.95)',
     textAlign: 'center',
     marginTop: 4,
     fontWeight: '600',
   },
   statsRow: { flexDirection: 'row', justifyContent: 'space-between' },
   infographicCard: { width: '48%', padding: Spacing.md, alignItems: 'center' },
-  infoIconBox: { 
-    width: 48, 
-    height: 48, 
-    borderRadius: 24, 
-    backgroundColor: 'rgba(255,255,255,0.9)', 
-    alignItems: 'center', 
+  infoIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
     elevation: 2,

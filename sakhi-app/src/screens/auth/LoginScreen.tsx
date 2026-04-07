@@ -14,6 +14,7 @@ import { login } from '../../services/auth.service';
 import { useNavigation } from '@react-navigation/native';
 
 const { width } = Dimensions.get('window');
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const LoginScreen = () => {
   const { loginAsGuest: GuestLoginAction, login: storeLogin } = useAuthStore();
@@ -21,9 +22,13 @@ export const LoginScreen = () => {
   const navigation = useNavigation<any>();
   const ActiveLanguageCode = i18n.language;
 
-  const [phoneNumber, setPhoneNumber] = useState('');
+  const [email, setEmail] = useState('');
   const [pin, setPin] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [emailError, setEmailError] = useState('');
+  const [pinError, setPinError] = useState('');
+
+  const isFormValid = EMAIL_REGEX.test(email.trim()) && pin.trim().length >= 4;
 
   const SwitchLanguageAction = () => {
     const nextLang = ActiveLanguageCode === 'hi' ? 'en' : 'hi';
@@ -31,19 +36,24 @@ export const LoginScreen = () => {
   };
 
   const handleLogin = async () => {
-    if (!phoneNumber.trim()) {
-      Alert.alert('Error', 'Please enter your mobile number.');
-      return;
+    let valid = true;
+    if (!EMAIL_REGEX.test(email.trim())) {
+      setEmailError('Enter a valid email address / वैध ईमेल दर्ज करें');
+      valid = false;
+    } else {
+      setEmailError('');
     }
-    if (!pin.trim()) {
-      Alert.alert('Error', 'Please enter your PIN.');
-      return;
+    if (pin.trim().length < 4) {
+      setPinError('PIN must be at least 4 digits / PIN कम से कम 4 अंक का होना चाहिए');
+      valid = false;
+    } else {
+      setPinError('');
     }
+    if (!valid) return;
+
     try {
       setIsLoading(true);
-      const user = await login(phoneNumber.trim(), pin.trim());
-      // auth.service.ts already saves accessToken + refreshToken to AsyncStorage
-      // Now update Zustand store — accessToken already set by auth.service, pass it through
+      const user = await login(email.trim(), pin.trim());
       await storeLogin(user, user.accessToken ?? '');
     } catch (error: any) {
       const message =
@@ -72,7 +82,13 @@ export const LoginScreen = () => {
         >
           <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
             <View style={styles.topBar}>
-              <TouchableOpacity style={styles.langToggle} onPress={SwitchLanguageAction}>
+              <TouchableOpacity
+                style={styles.langToggle}
+                onPress={SwitchLanguageAction}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Switch language / भाषा बदलें"
+              >
                 <Text style={styles.langToggleText}>
                   {ActiveLanguageCode === 'hi' ? 'English' : 'हिंदी'}
                 </Text>
@@ -89,6 +105,9 @@ export const LoginScreen = () => {
                     source={{ uri: 'https://cdn-icons-png.flaticon.com/512/4333/4333609.png' }}
                     style={styles.logo}
                     resizeMode="contain"
+                    accessible={true}
+                    accessibilityRole="image"
+                    accessibilityLabel="Sakhi logo / सखी लोगो"
                   />
                 </LinearGradient>
               </View>
@@ -101,45 +120,51 @@ export const LoginScreen = () => {
                 <Text style={styles.loginTitle}>{AppTranslations('welcome')}</Text>
                 <Text style={styles.loginSub}>{AppTranslations('onboarding1Desc')}</Text>
 
-                {/* Phone Number Input */}
-                <View style={styles.inputWrapper}>
+                {/* Email Input */}
+                <View style={[styles.inputWrapper, emailError ? styles.inputError : null]}>
                   <TextInput
                     style={styles.input}
-                    placeholder="Mobile Number / मोबाइल नंबर"
+                    placeholder="Email / ईमेल"
                     placeholderTextColor="#AAA"
-                    keyboardType="phone-pad"
-                    maxLength={15}
-                    value={phoneNumber}
-                    onChangeText={setPhoneNumber}
-                    autoComplete="tel"
-                    returnKeyType="next"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    value={email}
+                    onChangeText={setEmail}
+                    accessible={true}
+                    accessibilityLabel="Email input / ईमेल इनपुट"
                   />
                 </View>
+                {emailError ? (
+                  <Text style={styles.errorText}>{emailError}</Text>
+                ) : null}
 
                 {/* PIN Input */}
-                <View style={styles.inputWrapper}>
+                <View style={[styles.inputWrapper, pinError ? styles.inputError : null]}>
                   <TextInput
                     style={styles.input}
-                    placeholder="PIN / पिन"
+                    placeholder="PIN / पिन (4 digits)"
                     placeholderTextColor="#AAA"
                     secureTextEntry
                     keyboardType="numeric"
                     maxLength={6}
                     value={pin}
                     onChangeText={setPin}
-                    returnKeyType="done"
-                    onSubmitEditing={handleLogin}
+                    accessible={true}
+                    accessibilityLabel="PIN input / पिन इनपुट"
                   />
                 </View>
+                {pinError ? (
+                  <Text style={styles.errorText}>{pinError}</Text>
+                ) : null}
 
-                {/* Primary Login Button */}
                 <Button
                   title={isLoading ? '' : AppTranslations('login') || 'Login'}
                   onPress={handleLogin}
                   variant="primary"
                   gradient={Colors.gradientAmber}
                   style={styles.loginBtn}
-                  disabled={isLoading}
+                  disabled={isLoading || !isFormValid}
+                  accessibilityLabel="Login button / लॉगिन बटन"
                 />
                 {isLoading && (
                   <ActivityIndicator
@@ -149,25 +174,31 @@ export const LoginScreen = () => {
                   />
                 )}
 
-                {/* Create Account */}
                 <TouchableOpacity
                   style={styles.subtleLink}
                   onPress={() => navigation.navigate('Register')}
+                  accessible={true}
+                  accessibilityRole="button"
+                  accessibilityLabel="Create account / खाता बनाएं"
                 >
                   <Text style={styles.subtleText}>
                     New here? Create Account / खाता बनाएं
                   </Text>
                 </TouchableOpacity>
 
-                {/* Divider */}
                 <View style={styles.divider}>
                   <View style={styles.dividerLine} />
                   <Text style={styles.dividerText}>or</Text>
                   <View style={styles.dividerLine} />
                 </View>
 
-                {/* Guest Login */}
-                <TouchableOpacity style={styles.guestBtn} onPress={GuestLoginAction}>
+                <TouchableOpacity
+                  style={styles.guestBtn}
+                  onPress={GuestLoginAction}
+                  accessible={true}
+                  accessibilityRole="button"
+                  accessibilityLabel="Continue as guest / अतिथि के रूप में जारी रखें"
+                >
                   <Text style={styles.guestBtnText}>
                     {AppTranslations('guestLogin') || 'Continue as Guest'}
                   </Text>
@@ -251,7 +282,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#F9F9F9',
     justifyContent: 'center',
     paddingHorizontal: Spacing.md,
-    marginBottom: Spacing.md,
+    marginBottom: 4,
+  },
+  inputError: {
+    borderColor: 'red',
+  },
+  errorText: {
+    color: 'red',
+    fontSize: 12,
+    marginBottom: 8,
+    marginLeft: 4,
   },
   input: {
     fontSize: 15,

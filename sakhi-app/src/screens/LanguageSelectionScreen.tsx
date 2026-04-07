@@ -6,12 +6,14 @@ import { Spacing, Typography } from '../constants/typography';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuthStore } from '../store/authStore';
 import { useNavigation } from '@react-navigation/native';
-
+import { useScaledFont } from '../utils/accessibility';
 import { CustomHeader } from '../components/CustomHeader';
 
 const { width } = Dimensions.get('window');
 
 export const LanguageSelectionScreen = () => {
+  const scaledFont = useScaledFont();
+  const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const { t: AppTranslations, i18n } = useTranslation();
   const navigation = useNavigation<any>();
 
@@ -33,6 +35,11 @@ export const LanguageSelectionScreen = () => {
         <TouchableOpacity 
           style={styles.langButton}
           onPress={() => ChangeAppLanguageAction('en')}
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel="English - Continue in English / अंग्रेज़ी में जारी रखें"
+          accessibilityHint="Sets the app language to English / ऐप भाषा अंग्रेज़ी पर सेट करता है"
+          accessibilityState={{ selected: i18n.language === 'en' }}
         >
           <View style={styles.btnContent}>
             <Text style={styles.langName}>English</Text>
@@ -44,6 +51,11 @@ export const LanguageSelectionScreen = () => {
         <TouchableOpacity 
           style={styles.langButton}
           onPress={() => ChangeAppLanguageAction('hi')}
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel="हिंदी - हिंदी में जारी रखें / Hindi"
+          accessibilityHint="Sets the app language to Hindi / ऐप भाषा हिंदी पर सेट करता है"
+          accessibilityState={{ selected: i18n.language === 'hi' }}
         >
           <View style={styles.btnContent}>
             <Text style={styles.langName}>हिंदी</Text>
@@ -55,6 +67,10 @@ export const LanguageSelectionScreen = () => {
         <TouchableOpacity 
           style={styles.continueBtn}
           onPress={() => navigation.replace('Main')}
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel="Continue / जारी रखें"
+          accessibilityHint="Proceeds to the main app / मुख्य ऐप पर जाता है"
         >
           <Text style={styles.continueText}>{AppTranslations('Continue')}</Text>
         </TouchableOpacity>
@@ -63,7 +79,7 @@ export const LanguageSelectionScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (scaledFont: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   banner: { 
     height: '30%', 
@@ -73,8 +89,8 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 40,
     borderBottomRightRadius: 40,
   },
-  title: { fontSize: 32, fontWeight: '900', color: Colors.white, marginBottom: 12 },
-  subtitle: { fontSize: 16, color: 'rgba(255,255,255,0.9)', textAlign: 'center', lineHeight: 22 },
+  title: { fontSize: scaledFont(32), fontWeight: '900', color: Colors.white, marginBottom: 12 },
+  subtitle: { fontSize: scaledFont(16), color: 'rgba(255,255,255,0.9)', textAlign: 'center', lineHeight: 22 },
   content: { flex: 1, padding: Spacing.xl, marginTop: -40 },
   langButton: { 
     backgroundColor: Colors.white, 
@@ -90,8 +106,8 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
   },
   btnContent: { flex: 1 },
-  langName: { fontSize: 20, fontWeight: '700', color: Colors.textPrimary },
-  langSub: { fontSize: 12, color: Colors.textSecondary, marginTop: 4 },
+  langName: { fontSize: scaledFont(20), fontWeight: '700', color: Colors.textPrimary },
+  langSub: { fontSize: scaledFont(12), color: Colors.textSecondary, marginTop: 4 },
   indicator: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: Colors.border },
   activeIndicator: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   continueBtn: { 
@@ -102,5 +118,5 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xl,
     elevation: 8,
   },
-  continueText: { color: Colors.white, fontSize: 18, fontWeight: '800' },
+  continueText: { color: Colors.white, fontSize: scaledFont(18), fontWeight: '800' },
 });

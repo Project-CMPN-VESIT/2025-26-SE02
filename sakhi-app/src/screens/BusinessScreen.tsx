@@ -10,8 +10,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CustomHeader } from '../components/CustomHeader';
 import { useNavigation } from '@react-navigation/native';
+import { useScaledFont } from '../utils/accessibility';
 
 export const BusinessScreen = () => {
+  const scaledFont = useScaledFont();
+  const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const { t: AppTranslations } = useTranslation();
   const ScreenNavigation = useNavigation();
   const [AvailableProductsList, setAvailableProductsList] = React.useState(MOCK_PRODUCTS);
@@ -60,7 +63,14 @@ export const BusinessScreen = () => {
         <Text style={styles.productPrice}>₹{item.price}</Text>
         <View style={styles.productFooter}>
           <Text style={styles.productStock}>{item.is_mine ? AppTranslations('My Product') : AppTranslations('available')}</Text>
-          <TouchableOpacity style={styles.editBtn} onPress={() => ModifyProductAction(item.id)}>
+          <TouchableOpacity
+            style={styles.editBtn}
+            onPress={() => ModifyProductAction(item.id)}
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel={`Edit ${item.name_en} / ${item.name_hi} संपादित करें`}
+            accessibilityHint="Opens editor for this product / इस उत्पाद के लिए संपादक खोलता है"
+          >
             <Ionicons name="create-outline" size={16} color={Colors.white} />
           </TouchableOpacity>
         </View>
@@ -84,6 +94,10 @@ export const BusinessScreen = () => {
             <TouchableOpacity
               style={styles.statsGrid}
               onPress={() => (ScreenNavigation as any).navigate('BusinessInsights')}
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel="View business insights / व्यापार अंतर्दृष्टि देखें"
+              accessibilityHint="Opens detailed business analytics / विस्तृत व्यापार विश्लेषण खोलता है"
             >
               <BusinessStatisticCard labelEn="Total Revenue" labelHi="कुल राजस्व" value={`₹${MOCK_BUSINESS_STATS.total_revenue}`} icon="cash-outline" color={Colors.primary} />
               <BusinessStatisticCard labelEn="Items Sold" labelHi="बिकी हुई वस्तुएं" value={MOCK_BUSINESS_STATS.items_sold} icon="cart-outline" color={Colors.secondary} />
@@ -91,7 +105,14 @@ export const BusinessScreen = () => {
 
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>{AppTranslations('Your Products')}</Text>
-              <TouchableOpacity style={styles.addBtn} onPress={AddNewProductAction}>
+              <TouchableOpacity
+                style={styles.addBtn}
+                onPress={AddNewProductAction}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Add new product / नया उत्पाद जोड़ें"
+                accessibilityHint="Adds a new product to your listing / आपकी सूची में एक नया उत्पाद जोड़ता है"
+              >
                 <Ionicons name="add" size={20} color={Colors.white} />
                 <Text style={styles.addBtnText}>{AppTranslations('Add Product')}</Text>
               </TouchableOpacity>
@@ -106,7 +127,7 @@ export const BusinessScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (scaledFont: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   header: {
     paddingTop: 60,
@@ -126,20 +147,20 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center'
   },
-  sectionTitle: { fontSize: Typography.fontSizeLG, fontWeight: Typography.fontWeightBold, color: Colors.textPrimary },
+  sectionTitle: { fontSize: scaledFont(Typography.fontSizeLG), fontWeight: Typography.fontWeightBold, color: Colors.textPrimary },
   statsGrid: { flexDirection: 'row', paddingHorizontal: Spacing.md, justifyContent: 'space-between' },
   statCard: { width: '47%', alignItems: 'center', padding: Spacing.md },
   statIcon: { padding: 8, borderRadius: 10, marginBottom: 8 },
-  statValue: { fontSize: Typography.fontSizeLG, fontWeight: Typography.fontWeightBold },
-  statLabel: { fontSize: 10, color: Colors.textSecondary, textAlign: 'center' },
+  statValue: { fontSize: scaledFont(Typography.fontSizeLG), fontWeight: Typography.fontWeightBold },
+  statLabel: { fontSize: scaledFont(10), color: Colors.textSecondary, textAlign: 'center' },
   columnWrapper: { justifyContent: 'space-between', paddingHorizontal: Spacing.lg },
   productCard: { width: '48%', marginBottom: Spacing.md, overflow: 'hidden' },
   productImage: { width: '100%', height: 120 },
   productInfo: { padding: Spacing.sm },
-  productName: { fontWeight: Typography.fontWeightBold, fontSize: 13 },
-  productPrice: { color: Colors.primary, fontWeight: Typography.fontWeightBold, fontSize: 15, marginVertical: 4 },
+  productName: { fontWeight: Typography.fontWeightBold, fontSize: scaledFont(13) },
+  productPrice: { color: Colors.primary, fontWeight: Typography.fontWeightBold, fontSize: scaledFont(15), marginVertical: 4 },
   productFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  productStock: { fontSize: 10, color: Colors.textSecondary },
+  productStock: { fontSize: scaledFont(10), color: Colors.textSecondary },
   editBtn: { backgroundColor: Colors.primary, padding: 4, borderRadius: 6 },
   addBtn: {
     flexDirection: 'row',
@@ -149,5 +170,5 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 15
   },
-  addBtnText: { color: Colors.white, fontSize: 12, fontWeight: Typography.fontWeightBold, marginLeft: 4 },
+  addBtnText: { color: Colors.white, fontSize: scaledFont(12), fontWeight: Typography.fontWeightBold, marginLeft: 4 },
 });

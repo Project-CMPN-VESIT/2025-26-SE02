@@ -9,8 +9,11 @@ import { MOCK_HEALTH_CATEGORIES, MOCK_HEALTH_ARTICLES } from '../data/mockData';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CustomHeader } from '../components/CustomHeader';
+import { useScaledFont } from '../utils/accessibility';
 
 export const HealthScreen = () => {
+  const scaledFont = useScaledFont();
+  const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const { t: AppTranslations } = useTranslation();
   const [ActiveSelectedArticle, setActiveSelectedArticle] = React.useState<typeof MOCK_HEALTH_ARTICLES[0] | null>(null);
 
@@ -30,10 +33,24 @@ export const HealthScreen = () => {
             {AppTranslations('hi' as any) === 'hi' ? item.body_hi : item.body_en}
           </Text>
           <View style={styles.articleFooter}>
-            <TouchableOpacity style={styles.readBtn} onPress={() => setActiveSelectedArticle(item)}>
+            <TouchableOpacity
+              style={styles.readBtn}
+              onPress={() => setActiveSelectedArticle(item)}
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel={`Read more about ${item.title_en} / ${item.title_hi} के बारे में अधिक पढ़ें`}
+              accessibilityHint="Opens the full health article / पूरा स्वास्थ्य लेख खोलता है"
+            >
               <Text style={styles.readBtnText}>{AppTranslations('Read More')}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.audioBtn} onPress={() => {}}>
+            <TouchableOpacity
+              style={styles.audioBtn}
+              onPress={() => {}}
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel="Listen to article / लेख सुनें"
+              accessibilityHint="Plays audio version of this article / इस लेख का ऑडियो संस्करण चलाता है"
+            >
               <Ionicons name="volume-high-outline" size={20} color={Colors.primary} />
             </TouchableOpacity>
           </View>
@@ -57,7 +74,14 @@ export const HealthScreen = () => {
           </View>
             <View style={styles.categoryGrid}>
               {MOCK_HEALTH_CATEGORIES.map((cat) => (
-                <TouchableOpacity key={cat.id} style={styles.categoryItem}>
+                <TouchableOpacity
+                  key={cat.id}
+                  style={styles.categoryItem}
+                  accessible={true}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${cat.name_en} / ${cat.name_hi}`}
+                  accessibilityHint={`Filter by ${cat.name_en} health category / ${cat.name_hi} स्वास्थ्य श्रेणी से फ़िल्टर करें`}
+                >
                   <Card style={StyleSheet.flatten([styles.categoryCard, { borderBottomWidth: 4, borderBottomColor: cat.color }])}>
                     <Text style={styles.catIcon}>{cat.icon}</Text>
                     <BilingualText 
@@ -92,7 +116,13 @@ export const HealthScreen = () => {
                 textHi="स्वास्थ्य लेख" 
                 style={styles.modalTitle}
               />
-              <TouchableOpacity onPress={() => setActiveSelectedArticle(null)}>
+              <TouchableOpacity
+                onPress={() => setActiveSelectedArticle(null)}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Close article / लेख बंद करें"
+                accessibilityHint="Closes the health article / स्वास्थ्य लेख बंद करता है"
+              >
                 <Ionicons name="close" size={28} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
@@ -117,7 +147,14 @@ export const HealthScreen = () => {
                      Maintaining good health is essential for productivity and happiness. This article provides essential tips and information tailored for you.
                    </Text>
                 </View>
-                 <TouchableOpacity style={styles.actionBtn} onPress={() => setActiveSelectedArticle(null)}>
+                 <TouchableOpacity
+                   style={styles.actionBtn}
+                   onPress={() => setActiveSelectedArticle(null)}
+                   accessible={true}
+                   accessibilityRole="button"
+                   accessibilityLabel="Done reading / पढ़ना पूरा हुआ"
+                   accessibilityHint="Closes the article / लेख बंद करता है"
+                 >
                    <Text style={styles.actionBtnText}>{AppTranslations('Done')}</Text>
                  </TouchableOpacity>
               </ScrollView>
@@ -129,12 +166,12 @@ export const HealthScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (scaledFont: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   listContent: { paddingBottom: 40 },
   categoriesSection: { paddingVertical: Spacing.md },
   sectionHeader: { paddingHorizontal: Spacing.lg, marginBottom: Spacing.md },
-  sectionTitle: { fontSize: Typography.fontSizeLG, fontWeight: Typography.fontWeightBold, color: Colors.textPrimary },
+  sectionTitle: { fontSize: scaledFont(Typography.fontSizeLG), fontWeight: Typography.fontWeightBold, color: Colors.textPrimary },
   categoryGrid: { 
     flexDirection: 'row', 
     flexWrap: 'wrap', 
@@ -143,16 +180,16 @@ const styles = StyleSheet.create({
   },
   categoryItem: { width: '48%', marginBottom: Spacing.md },
   categoryCard: { alignItems: 'center', padding: Spacing.md },
-  catIcon: { fontSize: 32, marginBottom: 8 },
-  catName: { fontSize: 12, fontWeight: Typography.fontWeightBold, textAlign: 'center' },
+  catIcon: { fontSize: scaledFont(32), marginBottom: 8 },
+  catName: { fontSize: scaledFont(12), fontWeight: Typography.fontWeightBold, textAlign: 'center' },
   articleCard: { marginHorizontal: Spacing.lg, marginBottom: Spacing.md },
   articleContent: { flexDirection: 'row' },
   articleIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: Colors.lightGrey, alignItems: 'center', justifyContent: 'center' },
-  articleTitle: { fontSize: Typography.fontSizeBase, fontWeight: Typography.fontWeightBold, marginBottom: 6 },
-  articleDesc: { fontSize: Typography.fontSizeXS, color: Colors.textSecondary, lineHeight: 18 },
+  articleTitle: { fontSize: scaledFont(Typography.fontSizeBase), fontWeight: Typography.fontWeightBold, marginBottom: 6 },
+  articleDesc: { fontSize: scaledFont(Typography.fontSizeXS), color: Colors.textSecondary, lineHeight: 18 },
   articleFooter: { flexDirection: 'row', alignItems: 'center', marginTop: 12, justifyContent: 'space-between' },
   readBtn: { backgroundColor: Colors.secondary, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 20 },
-  readBtnText: { color: Colors.white, fontSize: 12, fontWeight: Typography.fontWeightBold },
+  readBtnText: { color: Colors.white, fontSize: scaledFont(12), fontWeight: Typography.fontWeightBold },
   audioBtn: { padding: 6, borderRadius: 20, backgroundColor: Colors.primary + '15' },
   
   // Modal Styles

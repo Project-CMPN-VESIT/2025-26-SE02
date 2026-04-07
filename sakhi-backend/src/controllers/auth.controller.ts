@@ -1,33 +1,72 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import nodemailer from 'nodemailer';
 import prisma from '../utils/prisma';
 import redis from '../utils/redis';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-long-random-secret';
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'another-long-random-secret';
 
-// ─── OTP helpers ────────────────────────────────────────────────────────────
+// ─── Email transporter ───────────────────────────────────────────────────────
+
+const createTransporter = () => nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
+  },
+});
+
+// ─── OTP helpers ─────────────────────────────────────────────────────────────
 
 function generateOtp(): string {
   return Math.floor(100000 + Math.random() * 900000).toString();
 }
 
+// ─── Send OTP ────────────────────────────────────────────────────────────────
+
 /**
  * POST /api/v1/auth/send-otp
- * Body: { phoneNumber }
+ * Body: { email }
  */
 export const sendOtp = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { phoneNumber } = req.body;
+    const { email } = req.body;
+
+    if (!email) {
+      res.status(400).json({ error: 'Email is required' });
+      return;
+    }
+
     const otp = generateOtp();
     const ttlSeconds = 300; // 5 minutes
 
-    // Store OTP in Redis: key = otp:<phoneNumber>
-    await redis.set(`otp:${phoneNumber}`, otp, 'EX', ttlSeconds);
+    // Store OTP in Redis
+    await redis.set(`otp:${email}`, otp, 'EX', ttlSeconds);
 
-    // In production: send via SMS (Twilio / Fast2SMS / MSG91)
-    console.log(`[OTP] Phone: ${phoneNumber}  OTP: ${otp}`);
+    // Always log for testing
+    console.log(`[OTP] Email: ${email}  OTP: ${otp}`);
+
+    // Send real email
+    try {
+      const transporter = createTransporter();
+      await Promise.race([
+        transporter.sendMail({
+          from: `"Sakhi App" <${process.env.EMAIL_USER}>`,
+          to: email,
+          subject: 'Your Sakhi OTP Code',
+          html: `<div style="font-family:Arial;padding:20px;"><h2 style="color:#F5A623;">Sakhi — सखी</h2><p>Your OTP is:</p><h1 style="letter-spacing:10px;color:#333;">${otp}</h1><p>Valid for 5 minutes / 5 मिनट के लिए वैध है।</p></div>`,
+        }),
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Email timeout after 5s')), 5000)
+        ),
+      ]);
+      console.log(`[OTP] Email sent to ${email}`);
+    } catch (emailError: any) {
+      console.error('[OTP] Email failed:', emailError?.message);
+      console.log(`[OTP] USE THIS OTP FOR TESTING: ${otp}`);
+    }
 
     res.json({ message: 'OTP sent successfully', expiresIn: ttlSeconds });
   } catch (error) {
@@ -36,52 +75,51 @@ export const sendOtp = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
+// ─── Verify OTP ──────────────────────────────────────────────────────────────
+
 /**
  * POST /api/v1/auth/verify-otp
- * Body: { phoneNumber, otp }
+ * Body: { email, otp }
  */
 export const verifyOtp = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { phoneNumber, otp } = req.body;
+    const { email, otp } = req.body;
 
-    const stored = await redis.get(`otp:${phoneNumber}`);
+    const stored = await redis.get(`otp:${email}`);
     if (!stored || stored !== otp) {
       res.status(400).json({ error: 'Invalid or expired OTP' });
       return;
     }
 
-    // Delete OTP and mark phone as verified (30 min window to complete registration)
-    await redis.del(`otp:${phoneNumber}`);
-    await redis.set(`verified:${phoneNumber}`, '1', 'EX', 1800);
+    await redis.del(`otp:${email}`);
+    await redis.set(`verified:${email}`, '1', 'EX', 1800);
 
-    res.json({ message: 'Phone verified successfully' });
+    res.json({ message: 'Email verified successfully' });
   } catch (error) {
     console.error('verifyOtp error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 };
 
-// ─── Auth ────────────────────────────────────────────────────────────────────
+// ─── Register ────────────────────────────────────────────────────────────────
 
 /**
  * POST /api/v1/auth/register
- * Body: { phoneNumber, pin, fullName }
- * Requires OTP verification first (verified:<phoneNumber> key in Redis)
+ * Body: { email, pin, fullName }
  */
 export const register = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { phoneNumber, pin, fullName } = req.body;
+    const { email, pin, fullName } = req.body;
 
-    if (!phoneNumber || !pin) {
-      res.status(400).json({ error: 'Phone number and PIN are required' });
+    if (!email || !pin) {
+      res.status(400).json({ error: 'Email and PIN are required' });
       return;
     }
 
-    // Check OTP verification
-    const isVerified = await redis.get(`verified:${phoneNumber}`);
+    const isVerified = await redis.get(`verified:${email}`);
     if (!isVerified) {
       res.status(400).json({
-        error: 'Phone number not verified. Please send and verify OTP first.',
+        error: 'Email not verified. Please send and verify OTP first.',
       });
       return;
     }
@@ -90,7 +128,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 
     const user = await prisma.user.create({
       data: {
-        phoneNumber,
+        email,
         pin: hashedPin,
         profile: {
           create: {
@@ -102,8 +140,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       include: { profile: true },
     });
 
-    // Clean up the verification key
-    await redis.del(`verified:${phoneNumber}`);
+    await redis.del(`verified:${email}`);
 
     const accessToken = jwt.sign(
       { userId: user.id, role: user.role },
@@ -116,12 +153,11 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       { expiresIn: '30d' }
     );
 
-    // Don't return the hashed PIN
     const { pin: _pin, ...userSafe } = user;
     res.status(201).json({ user: userSafe, accessToken, refreshToken });
   } catch (error: any) {
     if (error.code === 'P2002') {
-      res.status(400).json({ error: 'User already exists' });
+      res.status(400).json({ error: 'User already exists with this email' });
       return;
     }
     console.error('Registration error:', error);
@@ -129,16 +165,18 @@ export const register = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
+// ─── Login ───────────────────────────────────────────────────────────────────
+
 /**
  * POST /api/v1/auth/login
- * Body: { phoneNumber, pin }
+ * Body: { email, pin }
  */
 export const login = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { phoneNumber, pin } = req.body;
+    const { email, pin } = req.body;
 
     const user = await prisma.user.findUnique({
-      where: { phoneNumber },
+      where: { email },
       include: { profile: true },
     });
 
@@ -166,10 +204,11 @@ export const login = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
+// ─── Refresh Token ───────────────────────────────────────────────────────────
+
 /**
  * POST /api/v1/auth/refresh
  * Body: { refreshToken }
- * Checks Redis blacklist before issuing a new access token.
  */
 export const refresh = async (req: Request, res: Response): Promise<void> => {
   const { refreshToken } = req.body;
@@ -184,7 +223,6 @@ export const refresh = async (req: Request, res: Response): Promise<void> => {
       role?: string;
     };
 
-    // Check if token is blacklisted
     const isBlacklisted = await redis.get(`blacklist:${refreshToken}`);
     if (isBlacklisted) {
       res.status(401).json({ error: 'Refresh token has been revoked' });
@@ -202,10 +240,11 @@ export const refresh = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
+// ─── Logout ──────────────────────────────────────────────────────────────────
+
 /**
  * POST /api/v1/auth/logout
  * Body: { refreshToken }
- * Blacklists the refresh token in Redis so it cannot be reused.
  */
 export const logout = async (req: Request, res: Response): Promise<void> => {
   const { refreshToken } = req.body;
@@ -220,7 +259,7 @@ export const logout = async (req: Request, res: Response): Promise<void> => {
         }
       }
     } catch {
-      // Non-fatal — still respond with success
+      // Non-fatal
     }
   }
 

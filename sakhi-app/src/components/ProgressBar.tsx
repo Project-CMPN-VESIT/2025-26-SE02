@@ -11,27 +11,33 @@ interface Props {
   style?: StyleProp<ViewStyle>;
 }
 
-export const ProgressBar: React.FC<Props> = ({ 
-  progress, 
-  color = Colors.primary, 
+export const ProgressBar: React.FC<Props> = ({
+  progress,
+  color = Colors.primary,
   height = 8,
   showText = false,
   style
 }) => {
-  const clampProgress = Math.min(Math.max(progress, 0), 100);
+  const clampProgress = Math.round(Math.min(Math.max(progress * 100, 0), 100));
 
   return (
-    <View style={[styles.container, style]}>
+    <View
+      style={[styles.container, style]}
+      accessible={true}
+      accessibilityRole="progressbar"
+      accessibilityLabel={`Progress: ${clampProgress}% / प्रगति: ${clampProgress}%`}
+      accessibilityValue={{ min: 0, max: 100, now: clampProgress }}
+    >
       <View style={[styles.background, { height, borderRadius: height / 2 }]}>
-        <View 
+        <View
           style={[
-            styles.fill, 
-            { 
-              width: `${clampProgress}%`, 
+            styles.fill,
+            {
+              width: `${clampProgress}%`,
               backgroundColor: color,
-              borderRadius: height / 2
+              borderRadius: height / 2,
             }
-          ]} 
+          ]}
         />
       </View>
       {showText && (

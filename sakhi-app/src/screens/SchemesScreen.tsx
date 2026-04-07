@@ -9,8 +9,11 @@ import { MOCK_SCHEMES } from '../data/mockData';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CustomHeader } from '../components/CustomHeader';
+import { useScaledFont } from '../utils/accessibility';
 
 export const SchemesScreen = () => {
+  const scaledFont = useScaledFont();
+  const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const { t: AppTranslations } = useTranslation();
   const [ActiveSelectedScheme, setActiveSelectedScheme] = React.useState<typeof MOCK_SCHEMES[0] | null>(null);
 
@@ -34,10 +37,24 @@ export const SchemesScreen = () => {
       </Text>
 
       <View style={styles.footer}>
-        <TouchableOpacity style={[styles.actionBtn, { borderColor: item.color }]} onPress={() => setActiveSelectedScheme(item)}>
+        <TouchableOpacity
+          style={[styles.actionBtn, { borderColor: item.color }]}
+          onPress={() => setActiveSelectedScheme(item)}
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel={`Check eligibility for ${item.name_en} / ${item.name_hi} के लिए पात्रता जांचें`}
+          accessibilityHint="Opens scheme details to check eligibility / पात्रता जांचने के लिए योजना विवरण खोलता है"
+        >
           <Text style={[styles.actionBtnText, { color: item.color }]}>{AppTranslations('Check Eligibility')}</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.actionBtn, { backgroundColor: item.color, borderColor: item.color }]} onPress={() => setActiveSelectedScheme(item)}>
+        <TouchableOpacity
+          style={[styles.actionBtn, { backgroundColor: item.color, borderColor: item.color }]}
+          onPress={() => setActiveSelectedScheme(item)}
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel={`How to apply for ${item.name_en} / ${item.name_hi} के लिए आवेदन कैसे करें`}
+          accessibilityHint="Opens scheme details with application steps / आवेदन चरणों के साथ योजना विवरण खोलता है"
+        >
           <Text style={[styles.actionBtnText, { color: Colors.white }]}>{AppTranslations('How To Apply')}</Text>
         </TouchableOpacity>
       </View>
@@ -67,7 +84,13 @@ export const SchemesScreen = () => {
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{AppTranslations('Scheme Details')}</Text>
-              <TouchableOpacity onPress={() => setActiveSelectedScheme(null)}>
+              <TouchableOpacity
+                onPress={() => setActiveSelectedScheme(null)}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Close scheme details / योजना विवरण बंद करें"
+                accessibilityHint="Closes this modal / यह मॉडल बंद करता है"
+              >
                 <Ionicons name="close" size={24} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
@@ -133,7 +156,7 @@ export const SchemesScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (scaledFont: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   header: { 
     paddingTop: 60, 
@@ -148,8 +171,8 @@ const styles = StyleSheet.create({
   schemeCard: { marginBottom: Spacing.md },
   schemeHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.md },
   iconBox: { width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  schemeName: { fontWeight: Typography.fontWeightBold, fontSize: Typography.fontSizeBase },
-  benefitText: { fontSize: Typography.fontSizeSM, color: Colors.textSecondary, lineHeight: 20, marginBottom: Spacing.md },
+  schemeName: { fontWeight: Typography.fontWeightBold, fontSize: scaledFont(Typography.fontSizeBase) },
+  benefitText: { fontSize: scaledFont(Typography.fontSizeSM), color: Colors.textSecondary, lineHeight: 20, marginBottom: Spacing.md },
   footer: { flexDirection: 'row', justifyContent: 'space-between' },
   actionBtn: { 
     flex: 1, 
@@ -159,7 +182,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginHorizontal: 4,
   },
-  actionBtnText: { fontSize: 12, fontWeight: Typography.fontWeightBold },
+  actionBtnText: { fontSize: scaledFont(12), fontWeight: Typography.fontWeightBold },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
@@ -181,7 +204,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
   },
   modalTitle: {
-    fontSize: Typography.fontSizeLG,
+    fontSize: scaledFont(Typography.fontSizeLG),
     fontWeight: Typography.fontWeightBold,
   },
   modalScroll: {

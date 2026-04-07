@@ -1,53 +1,86 @@
 import React, { useState } from 'react';
 import {
-  View, Text, StyleSheet, SafeAreaView, Dimensions,
-  Image, TouchableOpacity, TextInput, Alert, ActivityIndicator,
+  View, Text, StyleSheet, SafeAreaView,
+  TouchableOpacity, TextInput, Alert, ActivityIndicator,
   KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
 import { Button } from '../../components/Button';
 import { useAuthStore } from '../../store/authStore';
-import { useTranslation } from 'react-i18next';
 import { Colors } from '../../constants/colors';
 import { Spacing, Typography } from '../../constants/typography';
 import { LinearGradient } from 'expo-linear-gradient';
-import { register } from '../../services/auth.service';
+import { sendOtp, verifyOtp, register } from '../../services/auth.service';
 import { useNavigation } from '@react-navigation/native';
 
-const { width } = Dimensions.get('window');
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+type Step = 'email' | 'otp' | 'details';
 
 export const RegisterScreen = () => {
   const { login: storeLogin } = useAuthStore();
-  const { t: AppTranslations, i18n } = useTranslation();
   const navigation = useNavigation<any>();
-  const ActiveLanguageCode = i18n.language;
 
+  const [step, setStep] = useState<Step>('email');
+  const [email, setEmail] = useState('');
+  const [otp, setOtp] = useState('');
   const [fullName, setFullName] = useState('');
-  const [phoneNumber, setPhoneNumber] = useState('');
   const [pin, setPin] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [emailError, setEmailError] = useState('');
+  const [otpError, setOtpError] = useState('');
+  const [nameError, setNameError] = useState('');
+  const [pinError, setPinError] = useState('');
 
-  const handleRegister = async () => {
-    if (!fullName.trim() || !phoneNumber.trim() || !pin.trim()) {
-      Alert.alert('Error', 'Please fill in all fields.');
+  const handleSendOtp = async () => {
+    if (!EMAIL_REGEX.test(email.trim())) {
+      setEmailError('Enter a valid email address / वैध ईमेल दर्ज करें');
       return;
     }
-    
-    if (pin.length < 4) {
-      Alert.alert('Error', 'PIN must be at least 4 digits.');
-      return;
-    }
-
+    setEmailError('');
     try {
       setIsLoading(true);
-      const user = await register(phoneNumber.trim(), pin.trim(), fullName.trim());
-      // The auth service has already saved tokens to AsyncStorage
+      await sendOtp(email.trim());
+      setStep('otp');
+    } catch (error: any) {
+      setEmailError(error?.response?.data?.error || 'Failed to send OTP. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (otp.trim().length !== 6) {
+      setOtpError('Enter the 6-digit OTP / 6-अंकीय OTP दर्ज करें');
+      return;
+    }
+    setOtpError('');
+    try {
+      setIsLoading(true);
+      await verifyOtp(email.trim(), otp.trim());
+      setStep('details');
+    } catch (error: any) {
+      setOtpError(error?.response?.data?.error || 'Invalid OTP. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleRegister = async () => {
+    let valid = true;
+    if (!fullName.trim()) {
+      setNameError('Enter your full name / पूरा नाम दर्ज करें');
+      valid = false;
+    } else { setNameError(''); }
+    if (pin.trim().length < 4) {
+      setPinError('PIN must be at least 4 digits / PIN कम से कम 4 अंक');
+      valid = false;
+    } else { setPinError(''); }
+    if (!valid) return;
+    try {
+      setIsLoading(true);
+      const user = await register(email.trim(), pin.trim(), fullName.trim());
       await storeLogin(user, user.accessToken || '');
     } catch (error: any) {
-      const message =
-        error?.response?.data?.message ||
-        error?.response?.data?.error ||
-        'Registration failed. This phone number might already be registered.';
-      Alert.alert('Registration Failed', message);
+      Alert.alert('Registration Failed', error?.response?.data?.error || 'Registration failed. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -61,7 +94,6 @@ export const RegisterScreen = () => {
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
       />
-
       <SafeAreaView style={styles.safeArea}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
@@ -69,76 +101,154 @@ export const RegisterScreen = () => {
         >
           <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
             <View style={styles.topBar}>
-              <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+              <TouchableOpacity
+                style={styles.backBtn}
+                onPress={() => step === 'email' ? navigation.goBack() : setStep(step === 'otp' ? 'email' : 'otp')}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Go back / वापस जाएं"
+              >
                 <Text style={styles.backBtnText}>← Back</Text>
               </TouchableOpacity>
             </View>
 
             <View style={styles.topSection}>
               <Text style={styles.title}>Create Account</Text>
-              <Text style={styles.subtitle}>Join the Sakhi Community</Text>
+              <Text style={styles.subtitle}>Join the Sakhi Community / सखी समुदाय से जुड़ें</Text>
+              <View style={styles.stepRow}>
+                {(['email', 'otp', 'details'] as Step[]).map((s) => (
+                  <View key={s} style={[styles.stepDot, step === s && styles.stepDotActive]} />
+                ))}
+              </View>
             </View>
 
             <View style={styles.bottomSection}>
               <View style={styles.card}>
-                <View style={styles.inputWrapper}>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Full Name / पूरा नाम"
-                    placeholderTextColor="#AAA"
-                    value={fullName}
-                    onChangeText={setFullName}
-                    autoCapitalize="words"
-                  />
-                </View>
 
-                <View style={styles.inputWrapper}>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Mobile Number / मोबाइल नंबर"
-                    placeholderTextColor="#AAA"
-                    keyboardType="phone-pad"
-                    value={phoneNumber}
-                    onChangeText={setPhoneNumber}
-                  />
-                </View>
+                {step === 'email' && (
+                  <>
+                    <Text style={styles.stepTitle}>Step 1: Enter your Email</Text>
+                    <Text style={styles.stepSub}>We will send a verification code to your email.</Text>
+                    <View style={[styles.inputWrapper, emailError ? styles.inputError : null]}>
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Email / ईमेल"
+                        placeholderTextColor="#AAA"
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        value={email}
+                        onChangeText={setEmail}
+                        accessible={true}
+                        accessibilityLabel="Email input / ईमेल इनपुट"
+                      />
+                    </View>
+                    {emailError ? <Text style={styles.errorText}>{emailError}</Text> : null}
+                    <Button
+                      title={isLoading ? '' : 'Send OTP / OTP भेजें'}
+                      onPress={handleSendOtp}
+                      variant="primary"
+                      gradient={Colors.gradientAmber}
+                      style={styles.btn}
+                      disabled={isLoading || !EMAIL_REGEX.test(email.trim())}
+                      accessibilityLabel="Send OTP button / OTP भेजें बटन"
+                    />
+                    {isLoading && <ActivityIndicator color={Colors.primary} style={{ marginTop: 8 }} />}
+                  </>
+                )}
 
-                <View style={styles.inputWrapper}>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="PIN / पिन (4-6 digits)"
-                    placeholderTextColor="#AAA"
-                    secureTextEntry
-                    keyboardType="numeric"
-                    maxLength={6}
-                    value={pin}
-                    onChangeText={setPin}
-                  />
-                </View>
+                {step === 'otp' && (
+                  <>
+                    <Text style={styles.stepTitle}>Step 2: Enter OTP</Text>
+                    <Text style={styles.stepSub}>Check your email {email} for the 6-digit code.</Text>
+                    <View style={[styles.inputWrapper, otpError ? styles.inputError : null]}>
+                      <TextInput
+                        style={styles.input}
+                        placeholder="6-digit OTP / 6-अंकीय OTP"
+                        placeholderTextColor="#AAA"
+                        keyboardType="numeric"
+                        maxLength={6}
+                        value={otp}
+                        onChangeText={setOtp}
+                        accessible={true}
+                        accessibilityLabel="OTP input / OTP इनपुट"
+                      />
+                    </View>
+                    {otpError ? <Text style={styles.errorText}>{otpError}</Text> : null}
+                    <Button
+                      title={isLoading ? '' : 'Verify OTP / OTP सत्यापित करें'}
+                      onPress={handleVerifyOtp}
+                      variant="primary"
+                      gradient={Colors.gradientAmber}
+                      style={styles.btn}
+                      disabled={isLoading || otp.trim().length !== 6}
+                      accessibilityLabel="Verify OTP button / OTP सत्यापित करें बटन"
+                    />
+                    {isLoading && <ActivityIndicator color={Colors.primary} style={{ marginTop: 8 }} />}
+                    <TouchableOpacity
+                      style={styles.subtleLink}
+                      onPress={handleSendOtp}
+                      accessible={true}
+                      accessibilityRole="button"
+                      accessibilityLabel="Resend OTP / OTP फिर से भेजें"
+                    >
+                      <Text style={styles.subtleText}>Resend OTP / OTP फिर से भेजें</Text>
+                    </TouchableOpacity>
+                  </>
+                )}
 
-                <Button
-                  title={isLoading ? '' : 'Register / खाता बनाएं'}
-                  onPress={handleRegister}
-                  variant="primary"
-                  gradient={Colors.gradientAmber}
-                  style={styles.registerBtn}
-                  disabled={isLoading}
-                />
-                {isLoading && (
-                  <ActivityIndicator
-                    style={styles.loadingIndicator}
-                    color={Colors.primary}
-                    size="small"
-                  />
+                {step === 'details' && (
+                  <>
+                    <Text style={styles.stepTitle}>Step 3: Create your Profile</Text>
+                    <Text style={styles.stepSub}>Enter your name and set a PIN for login.</Text>
+                    <View style={[styles.inputWrapper, nameError ? styles.inputError : null]}>
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Full Name / पूरा नाम"
+                        placeholderTextColor="#AAA"
+                        autoCapitalize="words"
+                        value={fullName}
+                        onChangeText={setFullName}
+                        accessible={true}
+                        accessibilityLabel="Full name input / पूरा नाम इनपुट"
+                      />
+                    </View>
+                    {nameError ? <Text style={styles.errorText}>{nameError}</Text> : null}
+                    <View style={[styles.inputWrapper, pinError ? styles.inputError : null]}>
+                      <TextInput
+                        style={styles.input}
+                        placeholder="PIN / पिन (4-6 digits)"
+                        placeholderTextColor="#AAA"
+                        secureTextEntry
+                        keyboardType="numeric"
+                        maxLength={6}
+                        value={pin}
+                        onChangeText={setPin}
+                        accessible={true}
+                        accessibilityLabel="PIN input / पिन इनपुट"
+                      />
+                    </View>
+                    {pinError ? <Text style={styles.errorText}>{pinError}</Text> : null}
+                    <Button
+                      title={isLoading ? '' : 'Create Account / खाता बनाएं'}
+                      onPress={handleRegister}
+                      variant="primary"
+                      gradient={Colors.gradientAmber}
+                      style={styles.btn}
+                      disabled={isLoading || !fullName.trim() || pin.trim().length < 4}
+                      accessibilityLabel="Create account button / खाता बनाएं बटन"
+                    />
+                    {isLoading && <ActivityIndicator color={Colors.primary} style={{ marginTop: 8 }} />}
+                  </>
                 )}
 
                 <TouchableOpacity
                   style={styles.subtleLink}
                   onPress={() => navigation.navigate('Auth')}
+                  accessible={true}
+                  accessibilityRole="button"
+                  accessibilityLabel="Already have account login / पहले से खाता है लॉगिन करें"
                 >
-                  <Text style={styles.subtleText}>
-                    Already have an account? Login / लॉगिन करें
-                  </Text>
+                  <Text style={styles.subtleText}>Already have an account? Login / लॉगिन करें</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -155,25 +265,13 @@ const styles = StyleSheet.create({
   topBar: { padding: Spacing.md },
   backBtn: { padding: 8 },
   backBtnText: { color: Colors.textPrimary, fontWeight: '700' },
-  topSection: {
-    alignItems: 'center',
-    paddingTop: 20,
-    paddingBottom: 20,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: '900',
-    color: Colors.textPrimary,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: Colors.textSecondary,
-    marginTop: 4,
-  },
-  bottomSection: {
-    padding: Spacing.xl,
-    paddingBottom: 40,
-  },
+  topSection: { alignItems: 'center', paddingTop: 20, paddingBottom: 20 },
+  title: { fontSize: 32, fontWeight: '900', color: Colors.textPrimary },
+  subtitle: { fontSize: 14, color: Colors.textSecondary, marginTop: 4, textAlign: 'center' },
+  stepRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  stepDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.4)' },
+  stepDotActive: { backgroundColor: Colors.primary, width: 24 },
+  bottomSection: { padding: Spacing.xl, paddingBottom: 40 },
   card: {
     backgroundColor: 'rgba(255,255,255,0.9)',
     borderRadius: 32,
@@ -184,6 +282,8 @@ const styles = StyleSheet.create({
     shadowRadius: 20,
     elevation: 10,
   },
+  stepTitle: { fontSize: 18, fontWeight: '800', color: Colors.textPrimary, marginBottom: 4 },
+  stepSub: { fontSize: 13, color: Colors.textSecondary, marginBottom: 16, lineHeight: 18 },
   inputWrapper: {
     height: 56,
     borderWidth: 1.5,
@@ -192,15 +292,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#F9F9F9',
     justifyContent: 'center',
     paddingHorizontal: Spacing.md,
-    marginBottom: Spacing.md,
+    marginBottom: 4,
   },
-  input: {
-    fontSize: 15,
-    color: Colors.textPrimary,
-    flex: 1,
-  },
-  registerBtn: { height: 56, borderRadius: 16, marginTop: Spacing.sm },
-  loadingIndicator: { marginTop: Spacing.sm },
+  inputError: { borderColor: 'red' },
+  errorText: { color: 'red', fontSize: 12, marginBottom: 8, marginLeft: 4 },
+  input: { fontSize: 15, color: Colors.textPrimary, flex: 1 },
+  btn: { height: 56, borderRadius: 16, marginTop: Spacing.sm },
   subtleLink: { marginTop: Spacing.lg, alignItems: 'center' },
   subtleText: { color: Colors.primary, fontWeight: '600', fontSize: 13 },
 });
