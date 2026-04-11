@@ -2,10 +2,6 @@
 
 # dependencies
 node_modules/
-<<<<<<< HEAD
-.env
-=======
->>>>>>> 6b6d4c3 (Riya - OTP fix, offline mode, download button, accessibility)
 
 # Expo
 .expo/
@@ -34,7 +30,6 @@ yarn-error.*
 .DS_Store
 *.pem
 
-<<<<<<< HEAD
 # Environment files
 .env
 .env.local
@@ -42,26 +37,19 @@ yarn-error.*
 .env.test.local
 .env.production.local
 *.env
-=======
-# local env files
 .env*.local
->>>>>>> 6b6d4c3 (Riya - OTP fix, offline mode, download button, accessibility)
+
+# Firebase credentials
+firebase-service-account.json
+firebase-client-config.json
 
 # typescript
 *.tsbuildinfo
 
 # generated native folders
-<<<<<<< HEAD
 android/
 ios/
 
 # Prisma
 /sakhi-backend/src/generated/prisma
-=======
-/ios
-/android
-
 /src/generated/prisma
-
-/src/generated/prisma
->>>>>>> 6b6d4c3 (Riya - OTP fix, offline mode, download button, accessibility)

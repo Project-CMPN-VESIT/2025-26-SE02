@@ -14,6 +14,9 @@ import { CustomDrawer } from '../components/CustomDrawer';
 import { LanguageSelectionScreen } from '../screens/LanguageSelectionScreen';
 import { BusinessInsightsScreen } from '../screens/BusinessInsightsScreen';
 import { LessonPlayerScreen } from '../screens/LessonPlayerScreen';
+import { BecomeSellerScreen } from '../screens/BecomeSellerScreen';
+import { AddProductScreen } from '../screens/AddProductScreen';
+import { MarketplaceScreen } from '../screens/MarketplaceScreen';
 
 const Stack = createStackNavigator();
 
@@ -39,6 +42,9 @@ export const RootNavigator = () => {
               <Stack.Screen name="Business" component={BusinessScreen} />
               <Stack.Screen name="BusinessInsights" component={BusinessInsightsScreen} />
               <Stack.Screen name="LessonPlayer" component={LessonPlayerScreen} />
+              <Stack.Screen name="BecomeSeller" component={BecomeSellerScreen} />
+              <Stack.Screen name="AddProduct" component={AddProductScreen} />
+              <Stack.Screen name="MarketplaceBrowse" component={MarketplaceScreen} />
             </>
           )}
         </Stack.Navigator>

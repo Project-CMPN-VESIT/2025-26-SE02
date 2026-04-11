@@ -156,12 +156,17 @@ export const register = async (req: Request, res: Response): Promise<void> => {
     const { pin: _pin, ...userSafe } = user;
     res.status(201).json({ user: userSafe, accessToken, refreshToken });
   } catch (error: any) {
+    console.error('Registration error details:', {
+      message: error.message,
+      code: error.code,
+      meta: error.meta,
+      stack: error.stack
+    });
     if (error.code === 'P2002') {
       res.status(400).json({ error: 'User already exists with this email' });
       return;
     }
-    console.error('Registration error:', error);
-    res.status(500).json({ error: 'Internal server error' });
+    res.status(500).json({ error: 'Internal server error: ' + error.message });
   }
 };
 

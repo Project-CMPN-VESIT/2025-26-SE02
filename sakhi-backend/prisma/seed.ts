@@ -78,6 +78,7 @@ async function main() {
       titleHi: 'सामग्री का परिचय',
       contentEn: 'You will need bamboo strips, scissors, and water...',
       contentHi: 'आपको बांस की पट्टियाँ, कैंची और पानी की आवश्यकता होगी...',
+      videoUrl: 'https://res.cloudinary.com/dqfwkavre/video/upload/v1774557508/5815277-hd_1920_1080_25fps_cjzpjy.mp4',
       order: 1,
     },
   });
@@ -92,6 +93,7 @@ async function main() {
       titleHi: 'बेस बुनाई',
       contentEn: 'Start by crossing two strips and adding more...',
       contentHi: 'दो पट्टियों को क्रॉस करके और अधिक जोड़कर शुरू करें...',
+      videoUrl: 'https://res.cloudinary.com/dqfwkavre/video/upload/v1774557508/5815277-hd_1920_1080_25fps_cjzpjy.mp4',
       order: 2,
     },
   });

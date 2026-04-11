@@ -32,17 +32,45 @@ export const getProductById = async (req: Request, res: Response): Promise<void>
   }
 };
 
+export const becomeSeller = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    const { businessName, description } = req.body;
+    if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+    const seller = await prisma.marketplaceSeller.upsert({
+      where: { userId },
+      update: { businessName, description },
+      create: { userId, businessName, description },
+    });
+
+    // Update user role to SELLER
+    await prisma.user.update({
+      where: { id: userId },
+      data: { role: 'SELLER' },
+    });
+
+    res.status(201).json(seller);
+  } catch (error) {
+    console.error('becomeSeller error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 export const createProduct = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user?.userId;
     const { nameEn, nameHi, price, description, category, imageUrl, stock } = req.body;
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
 
-    const seller = await prisma.marketplaceSeller.upsert({
-      where: { userId: userId as string },
-      update: {},
-      create: { userId: userId as string, businessName: 'My Sakhi Store' },
+    const seller = await prisma.marketplaceSeller.findUnique({
+      where: { userId },
     });
+
+    if (!seller) {
+      res.status(403).json({ error: 'You must be a seller to create products' });
+      return;
+    }
 
     const product = await prisma.product.create({
       data: {
@@ -58,6 +86,7 @@ export const createProduct = async (req: AuthRequest, res: Response): Promise<vo
     });
     res.status(201).json(product);
   } catch (error) {
+    console.error('createProduct error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 };

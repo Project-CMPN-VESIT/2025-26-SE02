@@ -3,6 +3,7 @@ import {
   getProducts,
   getProductById,
   createProduct,
+  becomeSeller,
   updateProduct,
   deleteProduct,
   createOrder,
@@ -17,6 +18,7 @@ const router = Router();
 
 router.get('/products', getProducts);
 router.get('/products/:id', getProductById);
+router.post('/seller', protect, becomeSeller);
 router.post('/products', protect, validate(createProductSchema), createProduct);
 router.put('/products/:id', protect, updateProduct);
 router.delete('/products/:id', protect, deleteProduct);

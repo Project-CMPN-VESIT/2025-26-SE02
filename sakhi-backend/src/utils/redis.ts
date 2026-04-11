@@ -2,7 +2,8 @@ import Redis from 'ioredis';
 
 const redis = new Redis(process.env.REDIS_URL!, {
   // Upstash requires TLS — ioredis auto-detects rediss:// scheme
-  maxRetriesPerRequest: 3,
+  // Better for persistent servers to keep trying
+  maxRetriesPerRequest: null,
   enableReadyCheck: false,
   lazyConnect: false,
 });
