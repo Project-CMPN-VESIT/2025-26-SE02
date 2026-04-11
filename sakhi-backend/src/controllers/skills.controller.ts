@@ -2,6 +2,15 @@ import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth.middleware';
 import prisma from '../utils/prisma';
 
+// ─── Pagination helper ────────────────────────────────────────────────────────
+
+function parsePagination(query: any) {
+  const page = Math.max(1, parseInt(query.page) || 1);
+  const limit = Math.min(50, Math.max(1, parseInt(query.limit) || 20));
+  const skip = (page - 1) * limit;
+  return { page, limit, skip };
+}
+
 // ─── Categories & Courses ────────────────────────────────────────────────────
 
 export const getCategories = async (req: Request, res: Response): Promise<void> => {
@@ -15,17 +24,30 @@ export const getCategories = async (req: Request, res: Response): Promise<void> 
   }
 };
 
+/** GET /skills/courses?categoryId=&page=1&limit=20 */
 export const getCourses = async (req: Request, res: Response): Promise<void> => {
   try {
     const { categoryId } = req.query as { categoryId?: string };
-    const courses = await prisma.course.findMany({
-      where: categoryId ? { categoryId } : {},
-      include: {
-        category: true,
-        _count: { select: { lessons: true } },
-      },
+    const { page, limit, skip } = parsePagination(req.query);
+    const where = categoryId ? { categoryId } : {};
+
+    const [courses, total] = await Promise.all([
+      prisma.course.findMany({
+        where,
+        skip,
+        take: limit,
+        include: {
+          category: true,
+          _count: { select: { lessons: true } },
+        },
+      }),
+      prisma.course.count({ where }),
+    ]);
+
+    res.json({
+      data: courses,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit), hasMore: skip + limit < total },
     });
-    res.json(courses);
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
   }
@@ -33,9 +55,8 @@ export const getCourses = async (req: Request, res: Response): Promise<void> => 
 
 export const getCourseById = async (req: Request, res: Response): Promise<void> => {
   try {
-    const id = req.params.id as string;
     const course = await prisma.course.findUnique({
-      where: { id },
+      where: { id: req.params.id },
       include: {
         lessons: { orderBy: { order: 'asc' } },
         _count: { select: { lessons: true } },
@@ -53,13 +74,13 @@ export const getCourseById = async (req: Request, res: Response): Promise<void> 
 export const enrollCourse = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user?.userId;
-    const courseId = req.params.id as string;
+    const courseId = req.params.id;
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
 
     const progress = await prisma.userCourseProgress.upsert({
-      where: { userId_courseId: { userId: userId as string, courseId } },
+      where: { userId_courseId: { userId, courseId } },
       update: {},
-      create: { userId: userId as string, courseId },
+      create: { userId, courseId },
     });
     res.json(progress);
   } catch (error) {
@@ -69,17 +90,12 @@ export const enrollCourse = async (req: AuthRequest, res: Response): Promise<voi
 
 // ─── Lesson Progress ─────────────────────────────────────────────────────────
 
-/**
- * PUT /api/v1/skills/lessons/:id/progress
- * Returns updated course-level progress percentage for the lesson's course.
- */
 export const updateLessonProgress = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.userId;
-    const lessonId = req.params.id as string;
+    const lessonId = req.params.id;
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
 
-    // Find the lesson to get its courseId
     const lesson = await prisma.lesson.findUnique({
       where: { id: lessonId },
       select: { courseId: true },
@@ -87,8 +103,6 @@ export const updateLessonProgress = async (req: AuthRequest, res: Response): Pro
     if (!lesson) { res.status(404).json({ error: 'Lesson not found' }); return; }
 
     const courseId = lesson.courseId;
-
-    // Count total lessons and how many this user has completed
     const [totalLessons, completedLessons] = await Promise.all([
       prisma.lesson.count({ where: { courseId } }),
       prisma.lessonProgress.count({ where: { userId, lesson: { courseId } } }),
@@ -96,7 +110,6 @@ export const updateLessonProgress = async (req: AuthRequest, res: Response): Pro
 
     const progressPercentage = totalLessons > 0 ? completedLessons / totalLessons : 0;
 
-    // Ensure UserCourseProgress exists and update progress
     const courseProgress = await prisma.userCourseProgress.upsert({
       where: { userId_courseId: { userId, courseId } },
       update: { progress: progressPercentage },
@@ -119,15 +132,10 @@ export const updateLessonProgress = async (req: AuthRequest, res: Response): Pro
 
 // ─── Complete Lesson ─────────────────────────────────────────────────────────
 
-/**
- * Shared helper — marks a lesson complete and updates overall course progress.
- * Issues a certificate if all lessons are done.
- */
 async function markLessonComplete(
   userId: string,
   lessonId: string
 ): Promise<{ alreadyCompleted: boolean; courseCompleted: boolean; progress: number }> {
-  // Find the lesson's course
   const lesson = await prisma.lesson.findUnique({
     where: { id: lessonId },
     select: { courseId: true, course: { select: { titleEn: true } } },
@@ -136,14 +144,12 @@ async function markLessonComplete(
 
   const courseId = lesson.courseId;
 
-  // Upsert LessonProgress — idempotent
-  const { count: existingCount } = await prisma.lessonProgress.upsert({
+  await prisma.lessonProgress.upsert({
     where: { userId_lessonId: { userId, lessonId } },
     update: {},
     create: { userId, lessonId },
-  }).then(() => ({ count: 1 }));
+  });
 
-  // Recount completions
   const [totalLessons, completedCount] = await Promise.all([
     prisma.lesson.count({ where: { courseId } }),
     prisma.lessonProgress.count({ where: { userId, lesson: { courseId } } }),
@@ -152,46 +158,32 @@ async function markLessonComplete(
   const progress = totalLessons > 0 ? completedCount / totalLessons : 0;
   const allDone = completedCount >= totalLessons;
 
-  // Update UserCourseProgress
   await prisma.userCourseProgress.upsert({
     where: { userId_courseId: { userId, courseId } },
     update: { progress, isCompleted: allDone },
     create: { userId, courseId, progress, isCompleted: allDone },
   });
 
-  // Issue certificate if course just completed
   if (allDone) {
-    const existingCert = await prisma.certificate.findFirst({
-      where: { userId, courseId },
-    });
+    const existingCert = await prisma.certificate.findFirst({ where: { userId, courseId } });
     if (!existingCert) {
       await prisma.certificate.create({
-        data: {
-          userId,
-          courseId,
-          courseName: lesson.course.titleEn,
-        },
+        data: { userId, courseId, courseName: lesson.course.titleEn },
       });
     }
   }
 
-  return { alreadyCompleted: existingCount === 0, courseCompleted: allDone, progress };
+  return { alreadyCompleted: completedCount > 0 && completedCount <= totalLessons, courseCompleted: allDone, progress };
 }
 
-/**
- * POST /api/v1/skills/lessons/:id/complete
- */
 export const completeLesson = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.userId;
-    const lessonId = req.params.id as string;
+    const lessonId = req.params.id;
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
 
     const result = await markLessonComplete(userId, lessonId);
-    res.json({
-      message: 'Lesson marked as complete',
-      ...result,
-    });
+    res.json({ message: 'Lesson marked as complete', ...result });
   } catch (error: any) {
     if (error.message === 'Lesson not found') {
       res.status(404).json({ error: 'Lesson not found' });
@@ -204,30 +196,19 @@ export const completeLesson = async (req: AuthRequest, res: Response): Promise<v
 
 // ─── Quiz ────────────────────────────────────────────────────────────────────
 
-/**
- * POST /api/v1/skills/courses/:id/quiz
- * Body: { lessonId: string, answers: string[] }
- *
- * Quiz questions are stored in DB as:
- * [{ question: string, options: string[], correctAnswer: string }]
- */
 export const submitQuiz = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.userId;
-    const courseId = req.params.id as string;
+    const courseId = req.params.id;
     const { lessonId, answers } = req.body as { lessonId: string; answers: string[] };
 
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
     if (!lessonId) { res.status(400).json({ error: 'lessonId is required' }); return; }
     if (!Array.isArray(answers)) { res.status(400).json({ error: 'answers must be an array' }); return; }
 
-    // Fetch quiz for the given lesson
-    const quiz = await prisma.quiz.findUnique({
-      where: { lessonId },
-    });
+    const quiz = await prisma.quiz.findUnique({ where: { lessonId } });
     if (!quiz) { res.status(404).json({ error: 'No quiz found for this lesson' }); return; }
 
-    // Parse questions from JSON column
     const questions = quiz.questions as Array<{
       question: string;
       options: string[];
@@ -235,23 +216,15 @@ export const submitQuiz = async (req: AuthRequest, res: Response): Promise<void>
     }>;
 
     if (answers.length !== questions.length) {
-      res.status(400).json({
-        error: `Expected ${questions.length} answers, received ${answers.length}`,
-      });
+      res.status(400).json({ error: `Expected ${questions.length} answers, received ${answers.length}` });
       return;
     }
 
-    // Score the quiz
     let correct = 0;
     const breakdown = questions.map((q, i) => {
       const isCorrect = answers[i] === q.correctAnswer;
       if (isCorrect) correct++;
-      return {
-        question: q.question,
-        submitted: answers[i],
-        correct: q.correctAnswer,
-        isCorrect,
-      };
+      return { question: q.question, submitted: answers[i], correct: q.correctAnswer, isCorrect };
     });
 
     const scorePercent = Math.round((correct / questions.length) * 100);
@@ -282,9 +255,6 @@ export const submitQuiz = async (req: AuthRequest, res: Response): Promise<void>
 
 // ─── Certificates ────────────────────────────────────────────────────────────
 
-/**
- * GET /api/v1/skills/certificates/me
- */
 export const getMyCertificates = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user?.userId;

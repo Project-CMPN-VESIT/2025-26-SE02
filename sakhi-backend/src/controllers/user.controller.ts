@@ -27,13 +27,12 @@ export const getMe = async (req: AuthRequest, res: Response): Promise<void> => {
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
 
     const user = await prisma.user.findUnique({
-      where: { id: userId as string },
+      where: { id: userId },
       include: { profile: true },
     });
 
     if (!user) { res.status(404).json({ error: 'User not found' }); return; }
 
-    // Strip hashed PIN from response
     const { pin: _pin, ...userSafe } = user;
     res.json(userSafe);
   } catch (error) {
@@ -50,7 +49,7 @@ export const updateMe = async (req: AuthRequest, res: Response): Promise<void> =
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
 
     const updatedProfile = await prisma.profile.update({
-      where: { userId: userId as string },
+      where: { userId },
       data: { fullName, city, state, bio, language },
     });
 
@@ -61,11 +60,6 @@ export const updateMe = async (req: AuthRequest, res: Response): Promise<void> =
   }
 };
 
-/**
- * POST /api/v1/users/me/avatar
- * Content-Type: multipart/form-data  field name: "avatar"
- * Uploads to Cloudinary, deletes old image, saves new URL + public_id to Profile.
- */
 export const updateAvatar = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user?.userId;
@@ -76,9 +70,8 @@ export const updateAvatar = async (req: AuthRequest, res: Response): Promise<voi
       return;
     }
 
-    // Get current profile to delete old Cloudinary image
     const profile = await prisma.profile.findUnique({
-      where: { userId: userId as string },
+      where: { userId },
       select: { avatarPublicId: true },
     });
 
@@ -86,26 +79,99 @@ export const updateAvatar = async (req: AuthRequest, res: Response): Promise<voi
       try {
         await deleteAsset(profile.avatarPublicId);
       } catch (err) {
-        // Non-fatal — old image deletion failure shouldn't block the upload
         console.warn('[Cloudinary] Failed to delete old avatar:', err);
       }
     }
 
-    // Upload new image to Cloudinary
-    const { secure_url, public_id } = await uploadStream(
-      req.file.buffer,
-      'sakhi/avatars'
-    );
+    const { secure_url, public_id } = await uploadStream(req.file.buffer, 'sakhi/avatars');
 
-    // Save to DB
     const updatedProfile = await prisma.profile.update({
-      where: { userId: userId as string },
+      where: { userId },
       data: { avatarUrl: secure_url, avatarPublicId: public_id },
     });
 
     res.json(updatedProfile);
   } catch (error) {
     console.error('Error updating avatar:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// ─── Analytics ────────────────────────────────────────────────────────────────
+
+/**
+ * GET /api/v1/users/analytics
+ * Query: { range: '7days' | '30days' | 'alltime' }
+ */
+export const getAnalytics = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+    const range = (req.query.range as string) || 'alltime';
+    let dateFilter: Date | undefined;
+
+    if (range === '7days') {
+      dateFilter = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    } else if (range === '30days') {
+      dateFilter = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    }
+
+    const whereClause = dateFilter ? { createdAt: { gte: dateFilter } } : {};
+
+    const [totalOrders, coursesCompleted, totalProducts, orders] = await Promise.all([
+      prisma.order.count({ where: { userId, ...whereClause } }),
+      prisma.userCourseProgress.count({
+        where: { userId, isCompleted: true, ...(dateFilter ? { updatedAt: { gte: dateFilter } } : {}) },
+      }),
+      prisma.product.count({
+        where: {
+          seller: { userId },
+          ...(dateFilter ? { } : {}), // Products don't have createdAt in schema yet
+        },
+      }),
+      prisma.order.findMany({
+        where: { userId, ...whereClause },
+        select: { totalAmount: true },
+      }),
+    ]);
+
+    const totalRevenue = orders.reduce((sum, o) => sum + o.totalAmount, 0);
+
+    res.json({
+      range,
+      totalOrders,
+      totalRevenue,
+      coursesCompleted,
+      totalProducts,
+    });
+  } catch (error) {
+    console.error('getAnalytics error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// ─── FCM Token ────────────────────────────────────────────────────────────────
+
+/**
+ * PUT /api/v1/users/fcm-token
+ * Body: { fcmToken: string }
+ */
+export const updateFcmToken = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+    const { fcmToken } = req.body;
+    if (!fcmToken || typeof fcmToken !== 'string') {
+      res.status(400).json({ error: 'fcmToken is required' });
+      return;
+    }
+
+    await prisma.user.update({ where: { id: userId }, data: { fcmToken } });
+    res.json({ message: 'FCM token updated' });
+  } catch (error) {
+    console.error('updateFcmToken error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 };

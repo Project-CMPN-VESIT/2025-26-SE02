@@ -1,7 +1,12 @@
 import jwt from 'jsonwebtoken';
 import { Request, Response, NextFunction } from 'express';
+import redis from '../utils/redis';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-long-random-secret';
+// ─── Startup validation ───────────────────────────────────────────────────────
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  throw new Error('[AuthMiddleware] FATAL: JWT_SECRET must be set in environment variables.');
+}
 
 export interface AuthRequest extends Request {
   user?: {
@@ -11,9 +16,9 @@ export interface AuthRequest extends Request {
 }
 
 /**
- * Protect routes — verifies Bearer JWT and attaches decoded payload to req.user
+ * Protect routes — verifies Bearer JWT, checks token blacklist, attaches decoded payload to req.user
  */
-export const protect = (req: AuthRequest, res: Response, next: NextFunction): void => {
+export const protect = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   const token = req.headers.authorization?.split(' ')[1];
   if (!token) {
     res.status(401).json({ error: 'Not authorized — no token' });
@@ -21,7 +26,14 @@ export const protect = (req: AuthRequest, res: Response, next: NextFunction): vo
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as { userId: string; role?: string };
+    // Check if token is blacklisted (logged out)
+    const isBlacklisted = await redis.get(`blacklist:${token}`);
+    if (isBlacklisted) {
+      res.status(401).json({ error: 'Token has been revoked. Please log in again.' });
+      return;
+    }
+
+    const decoded = jwt.verify(token, JWT_SECRET!) as { userId: string; role?: string };
     req.user = { userId: decoded.userId, role: decoded.role };
     next();
   } catch {

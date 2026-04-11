@@ -4,19 +4,28 @@ import jwt from 'jsonwebtoken';
 import nodemailer from 'nodemailer';
 import prisma from '../utils/prisma';
 import redis from '../utils/redis';
+import { AuthRequest } from '../middleware/auth.middleware';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-long-random-secret';
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'another-long-random-secret';
+// ─── Startup validation — fail fast if secrets missing ───────────────────────
+const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
+
+if (!JWT_SECRET || !JWT_REFRESH_SECRET) {
+  throw new Error(
+    '[Auth] FATAL: JWT_SECRET and JWT_REFRESH_SECRET must be set in environment variables.'
+  );
+}
 
 // ─── Email transporter ───────────────────────────────────────────────────────
 
-const createTransporter = () => nodemailer.createTransport({
-  service: 'gmail',
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
+const createTransporter = () => {
+  const user = process.env.EMAIL_USER;
+  const pass = process.env.EMAIL_PASS;
+  if (!user || !pass) {
+    throw new Error('[Email] EMAIL_USER and EMAIL_PASS must be set in environment variables.');
+  }
+  return nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
+};
 
 // ─── OTP helpers ─────────────────────────────────────────────────────────────
 
@@ -42,13 +51,10 @@ export const sendOtp = async (req: Request, res: Response): Promise<void> => {
     const otp = generateOtp();
     const ttlSeconds = 300; // 5 minutes
 
-    // Store OTP in Redis
+    // Store OTP in Redis first
     await redis.set(`otp:${email}`, otp, 'EX', ttlSeconds);
 
-    // Always log for testing
-    console.log(`[OTP] Email: ${email}  OTP: ${otp}`);
-
-    // Send real email
+    // Send email — block if email config is missing or sending fails
     try {
       const transporter = createTransporter();
       await Promise.race([
@@ -59,13 +65,15 @@ export const sendOtp = async (req: Request, res: Response): Promise<void> => {
           html: `<div style="font-family:Arial;padding:20px;"><h2 style="color:#F5A623;">Sakhi — सखी</h2><p>Your OTP is:</p><h1 style="letter-spacing:10px;color:#333;">${otp}</h1><p>Valid for 5 minutes / 5 मिनट के लिए वैध है।</p></div>`,
         }),
         new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('Email timeout after 5s')), 5000)
+          setTimeout(() => reject(new Error('Email timeout after 8s')), 8000)
         ),
       ]);
-      console.log(`[OTP] Email sent to ${email}`);
     } catch (emailError: any) {
-      console.error('[OTP] Email failed:', emailError?.message);
-      console.log(`[OTP] USE THIS OTP FOR TESTING: ${otp}`);
+      // Email failed — cleanup Redis OTP and block the request
+      await redis.del(`otp:${email}`).catch(() => {});
+      console.error('[OTP] Email delivery failed:', emailError?.message);
+      res.status(503).json({ error: 'Failed to send OTP email. Please try again.' });
+      return;
     }
 
     res.json({ message: 'OTP sent successfully', expiresIn: ttlSeconds });
@@ -144,29 +152,28 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 
     const accessToken = jwt.sign(
       { userId: user.id, role: user.role },
-      JWT_SECRET,
+      JWT_SECRET!,
       { expiresIn: '15m' }
     );
     const refreshToken = jwt.sign(
       { userId: user.id, role: user.role },
-      JWT_REFRESH_SECRET,
+      JWT_REFRESH_SECRET!,
       { expiresIn: '30d' }
     );
 
     const { pin: _pin, ...userSafe } = user;
     res.status(201).json({ user: userSafe, accessToken, refreshToken });
   } catch (error: any) {
-    console.error('Registration error details:', {
+    console.error('Registration error:', {
       message: error.message,
       code: error.code,
       meta: error.meta,
-      stack: error.stack
     });
     if (error.code === 'P2002') {
       res.status(400).json({ error: 'User already exists with this email' });
       return;
     }
-    res.status(500).json({ error: 'Internal server error: ' + error.message });
+    res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -192,12 +199,12 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 
     const accessToken = jwt.sign(
       { userId: user.id, role: user.role },
-      JWT_SECRET,
+      JWT_SECRET!,
       { expiresIn: '15m' }
     );
     const refreshToken = jwt.sign(
       { userId: user.id, role: user.role },
-      JWT_REFRESH_SECRET,
+      JWT_REFRESH_SECRET!,
       { expiresIn: '30d' }
     );
 
@@ -223,7 +230,7 @@ export const refresh = async (req: Request, res: Response): Promise<void> => {
   }
 
   try {
-    const decoded = jwt.verify(refreshToken, JWT_REFRESH_SECRET) as {
+    const decoded = jwt.verify(refreshToken, JWT_REFRESH_SECRET!) as {
       userId: string;
       role?: string;
     };
@@ -236,7 +243,7 @@ export const refresh = async (req: Request, res: Response): Promise<void> => {
 
     const accessToken = jwt.sign(
       { userId: decoded.userId, role: decoded.role },
-      JWT_SECRET,
+      JWT_SECRET!,
       { expiresIn: '15m' }
     );
     res.json({ accessToken });
@@ -249,13 +256,28 @@ export const refresh = async (req: Request, res: Response): Promise<void> => {
 
 /**
  * POST /api/v1/auth/logout
+ * Header: Authorization: Bearer <accessToken>
  * Body: { refreshToken }
  */
-export const logout = async (req: Request, res: Response): Promise<void> => {
+export const logout = async (req: AuthRequest, res: Response): Promise<void> => {
   const { refreshToken } = req.body;
+  const authHeader = req.headers.authorization;
+  const accessToken = authHeader?.split(' ')[1];
 
-  if (refreshToken) {
-    try {
+  try {
+    // Blacklist the access token
+    if (accessToken) {
+      const decoded = jwt.decode(accessToken) as { exp?: number } | null;
+      if (decoded?.exp) {
+        const ttl = decoded.exp - Math.floor(Date.now() / 1000);
+        if (ttl > 0) {
+          await redis.set(`blacklist:${accessToken}`, '1', 'EX', ttl);
+        }
+      }
+    }
+
+    // Blacklist the refresh token
+    if (refreshToken) {
       const decoded = jwt.decode(refreshToken) as { exp?: number } | null;
       if (decoded?.exp) {
         const ttl = decoded.exp - Math.floor(Date.now() / 1000);
@@ -263,9 +285,9 @@ export const logout = async (req: Request, res: Response): Promise<void> => {
           await redis.set(`blacklist:${refreshToken}`, '1', 'EX', ttl);
         }
       }
-    } catch {
-      // Non-fatal
     }
+  } catch {
+    // Non-fatal — still respond with success
   }
 
   res.json({ message: 'Logged out successfully' });

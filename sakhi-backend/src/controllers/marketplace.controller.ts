@@ -2,17 +2,39 @@ import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth.middleware';
 import prisma from '../utils/prisma';
 
+// ─── Pagination helper ────────────────────────────────────────────────────────
+
+function parsePagination(query: any) {
+  const page = Math.max(1, parseInt(query.page) || 1);
+  const limit = Math.min(50, Math.max(1, parseInt(query.limit) || 20));
+  const skip = (page - 1) * limit;
+  return { page, limit, skip };
+}
+
 // ─── Products ────────────────────────────────────────────────────────────────
 
+/** GET /marketplace/products?category=&page=1&limit=20 */
 export const getProducts = async (req: Request, res: Response): Promise<void> => {
   try {
     const { category } = req.query as { category?: string };
-    const products = await prisma.product.findMany({
-      where: category ? { category } : {},
-      include: { seller: { select: { businessName: true } } },
-      orderBy: { nameEn: 'asc' },
+    const { page, limit, skip } = parsePagination(req.query);
+    const where = category ? { category } : {};
+
+    const [products, total] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        skip,
+        take: limit,
+        include: { seller: { select: { businessName: true } } },
+        orderBy: { nameEn: 'asc' },
+      }),
+      prisma.product.count({ where }),
+    ]);
+
+    res.json({
+      data: products,
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit), hasMore: skip + limit < total },
     });
-    res.json(products);
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
   }
