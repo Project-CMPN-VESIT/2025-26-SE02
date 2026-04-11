@@ -115,7 +115,7 @@ export const createPost = async (req: AuthRequest, res: Response): Promise<void>
 export const likePost = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user?.userId;
-    const postId = req.params.id;
+    const postId = req.params.id as string;
 
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
 
@@ -142,7 +142,7 @@ export const likePost = async (req: AuthRequest, res: Response): Promise<void> =
 export const addComment = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user?.userId;
-    const postId = req.params.id;
+    const postId = req.params.id as string;
     const { content } = req.body;
 
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }

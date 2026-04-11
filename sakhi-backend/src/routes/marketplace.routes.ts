@@ -6,6 +6,7 @@ import {
   becomeSeller,
   updateProduct,
   deleteProduct,
+  getMyProducts,
   createOrder,
   getMyOrders,
   updateOrderStatus,
@@ -17,13 +18,14 @@ import { createProductSchema, createOrderSchema } from '../schemas/marketplace.s
 const router = Router();
 
 router.get('/products', getProducts);
+router.get('/products/me', protect, getMyProducts);
 router.get('/products/:id', getProductById);
 router.post('/seller', protect, becomeSeller);
 router.post('/products', protect, validate(createProductSchema), createProduct);
 router.put('/products/:id', protect, updateProduct);
 router.delete('/products/:id', protect, deleteProduct);
 router.post('/orders', protect, validate(createOrderSchema), createOrder);
-router.get('/orders/me', protect, getMyOrders);
+router.get('/orders', protect, getMyOrders);
 router.put('/orders/:id/status', protect, updateOrderStatus);
 
 export default router;

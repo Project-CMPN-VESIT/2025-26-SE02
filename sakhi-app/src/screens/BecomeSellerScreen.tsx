@@ -6,8 +6,7 @@ import { CustomHeader } from '../components/CustomHeader';
 import { useNavigation } from '@react-navigation/native';
 import { useScaledFont } from '../utils/accessibility';
 import { BilingualText } from '../components/BilingualText';
-import { API_URL } from '../constants/api';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { marketplaceService } from '../services/marketplace.service';
 
 const CATEGORIES = [
   { id: 'tailoring', en: 'Tailoring', hi: 'सिलाई' },
@@ -35,31 +34,17 @@ export const BecomeSellerScreen = () => {
 
     try {
       setIsSubmitting(true);
-      const token = await AsyncStorage.getItem('accessToken');
-      
-      const response = await fetch(`${API_URL}/marketplace/seller`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          businessName: BusinessName,
-          description: Description,
-          category: SelectedCategory
-        })
+      await marketplaceService.becomeSeller({
+        businessName: BusinessName,
+        description: Description,
+        category: SelectedCategory
       });
 
-      if (response.ok) {
-        Alert.alert('Success', 'Your business account is now active!');
-        navigation.navigate('Business'); // Go to management screen
-      } else {
-        const error = await response.json();
-        Alert.alert('Error', error.error || 'Failed to setup business');
-      }
-    } catch (error) {
+      Alert.alert('Success', 'Your business account is now active!');
+      navigation.navigate('Business'); // Go to management screen
+    } catch (error: any) {
       console.error(error);
-      Alert.alert('Error', 'Something went wrong');
+      Alert.alert('Error', error.response?.data?.error || 'Something went wrong');
     } finally {
       setIsSubmitting(false);
     }
@@ -76,7 +61,7 @@ export const BecomeSellerScreen = () => {
           style={styles.label}
         />
         
-        <Text style={styles.inputLabel}>Business Name / व्यवसाय का नाम</Text>
+        <BilingualText textEn="Business Name" textHi="व्यवसाय का नाम" style={styles.inputLabel} />
         <TextInput
           style={styles.input}
           placeholder="e.g. Priya's Tailoring"
@@ -84,7 +69,7 @@ export const BecomeSellerScreen = () => {
           onChangeText={setBusinessName}
         />
 
-        <Text style={styles.inputLabel}>About your business / आपके व्यवसाय के बारे में</Text>
+        <BilingualText textEn="About your business" textHi="आपके व्यवसाय के बारे में" style={styles.inputLabel} />
         <TextInput
           style={[styles.input, styles.textArea]}
           placeholder="Describe what you sell..."
@@ -94,7 +79,7 @@ export const BecomeSellerScreen = () => {
           onChangeText={setDescription}
         />
 
-        <Text style={styles.inputLabel}>Category / श्रेणी</Text>
+        <BilingualText textEn="Category" textHi="श्रेणी" style={styles.inputLabel} />
         <View style={styles.categoryContainer}>
           {CATEGORIES.map((cat) => (
             <TouchableOpacity

@@ -15,6 +15,7 @@ import marketplaceRoutes from './routes/marketplace.routes';
 import communityRoutes from './routes/community.routes';
 import infoRoutes from './routes/info.routes';
 import adminRoutes from './routes/admin.routes';
+import paymentRoutes from './routes/payment.routes';
 
 const app = express();
 
@@ -54,6 +55,7 @@ app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/skills', skillsRoutes);
 app.use('/api/v1/marketplace', marketplaceRoutes);
 app.use('/api/v1/community', communityRoutes);
+app.use('/api/v1/payments', paymentRoutes);
 app.use('/api/v1/info', infoRoutes);
 app.use('/api/v1/admin', adminRoutes);
 

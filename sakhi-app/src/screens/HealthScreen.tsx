@@ -86,7 +86,13 @@ export const HealthScreen = () => {
   };
 
   const ArticleCardComponent = ({ item }: { item: HealthArticle }) => (
-    <Card style={styles.articleCard} onPress={() => setActiveSelectedArticle(item)}>
+    <Card 
+      style={styles.articleCard} 
+      onPress={() => setActiveSelectedArticle(item)}
+      accessibilityRole="button"
+      accessibilityLabel={`Read article: ${item.titleEn}`}
+      accessibilityHint="Opens the full article details"
+    >
       <View style={styles.articleContent}>
         <View style={styles.articleIcon}>
           <Ionicons name="medical-outline" size={28} color={Colors.primary} />
@@ -120,7 +126,7 @@ export const HealthScreen = () => {
         ListHeaderComponent={
           <View style={styles.categoriesSection}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>{AppTranslations('Categories')}</Text>
+              <BilingualText textEn="Categories" textHi="श्रेणियां" style={styles.sectionTitle} />
             </View>
             <View style={styles.categoryGrid}>
               <TouchableOpacity
@@ -150,7 +156,7 @@ export const HealthScreen = () => {
               ))}
             </View>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Articles</Text>
+              <BilingualText textEn="Articles" textHi="लेख" style={styles.sectionTitle} />
             </View>
           </View>
         }

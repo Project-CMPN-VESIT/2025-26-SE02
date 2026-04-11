@@ -15,6 +15,7 @@ export const BottomTabNavigator = () => {
 
   return (
     <Tab.Navigator
+      id="bottomTab"
       screenOptions={({ route }) => ({
         tabBarIcon: ({ focused, color, size }) => {
           let iconName: any;

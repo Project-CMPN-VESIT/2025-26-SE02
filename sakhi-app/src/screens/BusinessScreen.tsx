@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ScrollView, ActivityIndicator } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
@@ -7,11 +7,10 @@ import { Card } from '../components/Card';
 import { BilingualText } from '../components/BilingualText';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomHeader } from '../components/CustomHeader';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useScaledFont } from '../utils/accessibility';
 import { useAuthStore } from '../store/authStore';
-import { API_URL } from '../constants/api';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { marketplaceService, Product } from '../services/marketplace.service';
 
 export const BusinessScreen = () => {
   const scaledFont = useScaledFont();
@@ -20,11 +19,12 @@ export const BusinessScreen = () => {
   const navigation = useNavigation<any>();
   const { user } = useAuthStore();
 
-  const [Products, setProducts] = useState([]);
+  const [Products, setProducts] = useState<Product[]>([]);
   const [Stats, setStats] = useState({ totalRevenue: 0, itemsSold: 0 });
   const [IsLoading, setIsLoading] = useState(true);
+  const [Refreshing, setRefreshing] = useState(false);
 
-  // Check if user is seller (case-insensitive for safety with mock data)
+  // Check if user is seller
   const isSeller = user?.role?.toUpperCase() === 'SELLER';
 
   const fetchBusinessData = async () => {
@@ -34,24 +34,31 @@ export const BusinessScreen = () => {
     }
     
     try {
-      setIsLoading(true);
-      const token = await AsyncStorage.getItem('accessToken');
-      // Placeholder for real API calls
-      // const productsRes = await fetch(`${API_URL}/marketplace/products/me`, { headers: { 'Authorization': `Bearer ${token}` } });
-      // const productsData = await productsRes.json();
-      // setProducts(productsData);
+      const { data } = await marketplaceService.getMyProducts();
+      setProducts(data);
       
-      setProducts([]); // Start with empty list
+      // Calculate simple stats
+      const totalRevenue = data.reduce((acc: number, curr: Product) => acc + (curr.price * (10 - curr.stock)), 0); // Mock items sold calculation
+      setStats({ totalRevenue, itemsSold: Math.floor(totalRevenue / 100) });
     } catch (error) {
-      console.error(error);
+      console.error('fetchBusinessData error:', error);
     } finally {
       setIsLoading(false);
+      setRefreshing(false);
     }
   };
 
-  useEffect(() => {
+  // Re-fetch data when screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      fetchBusinessData();
+    }, [isSeller])
+  );
+
+  const onRefresh = () => {
+    setRefreshing(true);
     fetchBusinessData();
-  }, [isSeller]);
+  };
 
   if (IsLoading) {
     return (
@@ -97,10 +104,10 @@ export const BusinessScreen = () => {
 
   const BusinessStatisticCard = ({ labelEn, labelHi, value, icon, color }: any) => (
     <Card style={styles.statCard}>
-      <View style={StyleSheet.flatten([styles.statIcon, { backgroundColor: color + '20' }])}>
+      <View style={[styles.statIcon, { backgroundColor: color + '20' }]}>
         <Ionicons name={icon} size={20} color={color} />
       </View>
-      <Text style={StyleSheet.flatten([styles.statValue, { color }])}>{value}</Text>
+      <Text style={[styles.statValue, { color }]}>{value}</Text>
       <BilingualText
         textEn={labelEn}
         textHi={labelHi}
@@ -109,7 +116,7 @@ export const BusinessScreen = () => {
     </Card>
   );
 
-  const ProductCardRenderer = ({ item }: { item: any }) => (
+  const ProductCardRenderer = ({ item }: { item: Product }) => (
     <Card style={styles.productCard} noPadding>
       <Image source={{ uri: item.imageUrl || 'https://via.placeholder.com/150' }} style={styles.productImage} />
       <View style={styles.productInfo}>
@@ -135,13 +142,14 @@ export const BusinessScreen = () => {
       <CustomHeader EnglishTitle="My Business" HindiTitle="मेरा व्यापार" ShowBackButton />
       <FlatList
         data={Products}
-        keyExtractor={(item: any) => item.id}
+        keyExtractor={(item) => item.id}
         renderItem={ProductCardRenderer}
         numColumns={2}
+        refreshControl={<RefreshControl refreshing={Refreshing} onRefresh={onRefresh} />}
         ListHeaderComponent={
           <View style={styles.dashboardSection}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Dashboard</Text>
+              <BilingualText textEn="Dashboard" textHi="डैशबोर्ड" style={styles.sectionTitle} />
             </View>
             <View style={styles.statsGrid}>
               <BusinessStatisticCard labelEn="Total Revenue" labelHi="कुल राजस्व" value={`₹${Stats.totalRevenue}`} icon="cash-outline" color={Colors.primary} />
@@ -149,13 +157,13 @@ export const BusinessScreen = () => {
             </View>
 
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Your Products</Text>
+              <BilingualText textEn="Your Products" textHi="आपके उत्पाद" style={styles.sectionTitle} />
               <TouchableOpacity
                 style={styles.addBtn}
                 onPress={() => navigation.navigate('AddProduct')}
               >
                 <Ionicons name="add" size={20} color={Colors.white} />
-                <Text style={styles.addBtnText}>Add New</Text>
+                <BilingualText textEn="Add New" textHi="नया जोड़ें" style={styles.addBtnText} />
               </TouchableOpacity>
             </View>
           </View>
@@ -165,7 +173,12 @@ export const BusinessScreen = () => {
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={styles.emptyProducts}>
-            <Text style={styles.emptyText}>You haven't listed any products yet.</Text>
+             <Ionicons name="cube-outline" size={48} color={Colors.grey} />
+             <BilingualText 
+               textEn="You haven't listed any products yet." 
+               textHi="आपने अभी तक कोई उत्पाद सूचीबद्ध नहीं किया है।" 
+               style={styles.emptyText} 
+             />
           </View>
         }
       />
@@ -203,52 +216,6 @@ const createStyles = (scaledFont: any) => StyleSheet.create({
   editBtn: { backgroundColor: Colors.primary, padding: 4, borderRadius: 6 },
   addBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.secondary, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 15 },
   addBtnText: { color: Colors.white, fontSize: scaledFont(12), fontWeight: Typography.fontWeightBold, marginLeft: 4 },
-  emptyProducts: { padding: 40, alignItems: 'center' },
-  emptyText: { color: Colors.textSecondary, fontSize: scaledFont(14) }
-});
-
-const createStyles = (scaledFont: any) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  header: {
-    paddingTop: 60,
-    paddingBottom: 25,
-    paddingHorizontal: Spacing.lg,
-    borderBottomLeftRadius: 25,
-    borderBottomRightRadius: 25,
-  },
-  headerTitle: { color: Colors.white, fontSize: Typography.fontSizeXL, fontWeight: Typography.fontWeightBold },
-  listContent: { paddingBottom: 40 },
-  dashboardSection: { paddingTop: Spacing.md },
-  sectionHeader: {
-    paddingHorizontal: Spacing.lg,
-    marginTop: Spacing.lg,
-    marginBottom: Spacing.md,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center'
-  },
-  sectionTitle: { fontSize: scaledFont(Typography.fontSizeLG), fontWeight: Typography.fontWeightBold, color: Colors.textPrimary },
-  statsGrid: { flexDirection: 'row', paddingHorizontal: Spacing.md, justifyContent: 'space-between' },
-  statCard: { width: '47%', alignItems: 'center', padding: Spacing.md },
-  statIcon: { padding: 8, borderRadius: 10, marginBottom: 8 },
-  statValue: { fontSize: scaledFont(Typography.fontSizeLG), fontWeight: Typography.fontWeightBold },
-  statLabel: { fontSize: scaledFont(10), color: Colors.textSecondary, textAlign: 'center' },
-  columnWrapper: { justifyContent: 'space-between', paddingHorizontal: Spacing.lg },
-  productCard: { width: '48%', marginBottom: Spacing.md, overflow: 'hidden' },
-  productImage: { width: '100%', height: 120 },
-  productInfo: { padding: Spacing.sm },
-  productName: { fontWeight: Typography.fontWeightBold, fontSize: scaledFont(13) },
-  productPrice: { color: Colors.primary, fontWeight: Typography.fontWeightBold, fontSize: scaledFont(15), marginVertical: 4 },
-  productFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  productStock: { fontSize: scaledFont(10), color: Colors.textSecondary },
-  editBtn: { backgroundColor: Colors.primary, padding: 4, borderRadius: 6 },
-  addBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.secondary,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 15
-  },
-  addBtnText: { color: Colors.white, fontSize: scaledFont(12), fontWeight: Typography.fontWeightBold, marginLeft: 4 },
+  emptyProducts: { padding: 40, alignItems: 'center', opacity: 0.5 },
+  emptyText: { color: Colors.textSecondary, fontSize: scaledFont(14), marginTop: 12 }
 });

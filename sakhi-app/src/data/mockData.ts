@@ -8,7 +8,7 @@ export const MOCK_USER: User = {
   createdAt: '2026-01-15T00:00:00Z',
   profile: {
     fullName: 'Priya Sharma',
-    avatarUrl: null,
+    avatarUrl: undefined,
     village: 'Shantpur Village',
   },
   badges: ['learner', 'entrepreneur', 'health_aware'],

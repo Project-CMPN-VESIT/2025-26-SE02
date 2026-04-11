@@ -73,7 +73,7 @@ export const BusinessInsightsScreen = () => {
         {ranges.map((r) => (
           <TouchableOpacity
             key={r.key}
-            style={[styles.rangeBtn, Range === r.key && styles.activRangeBtn]}
+            style={[styles.rangeBtn, Range === r.key && styles.activeRangeBtn]}
             onPress={() => setRange(r.key)}
             accessibilityRole="button"
             accessibilityLabel={`Show ${r.label} data`}
@@ -92,7 +92,7 @@ export const BusinessInsightsScreen = () => {
       ) : Analytics ? (
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
           <View style={styles.content}>
-            <Text style={styles.sectionTitle}>Overview</Text>
+            <BilingualText textEn="Overview" textHi="अवलोकन" style={styles.sectionTitle} />
 
             <View style={styles.statsGrid}>
               <InsightStatCardComponent
@@ -158,7 +158,7 @@ const createStyles = (scaledFont: any) => StyleSheet.create({
   emptyText: { color: Colors.textSecondary, fontSize: scaledFont(16), marginTop: 16 },
   rangeSelector: { flexDirection: 'row', paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, gap: 8 },
   rangeBtn: { flex: 1, paddingVertical: 8, borderRadius: 20, backgroundColor: '#F0F0F0', alignItems: 'center' },
-  activRangeBtn: { backgroundColor: Colors.primary },
+  activeRangeBtn: { backgroundColor: Colors.primary },
   rangeBtnText: { fontSize: scaledFont(13), color: Colors.textSecondary, fontWeight: '600' },
   activeRangeBtnText: { color: Colors.white },
   content: { padding: Spacing.lg },

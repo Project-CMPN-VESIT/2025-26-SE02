@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
-import { View } from 'react-native';
+import { View, StyleSheet, Text } from 'react-native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { useAuthStore } from '../store/authStore';
 import { BottomTabNavigator } from './BottomTabNavigator';
@@ -15,17 +15,28 @@ import { LanguageSelectionScreen } from '../screens/LanguageSelectionScreen';
 import { BusinessInsightsScreen } from '../screens/BusinessInsightsScreen';
 import { LessonPlayerScreen } from '../screens/LessonPlayerScreen';
 import { BecomeSellerScreen } from '../screens/BecomeSellerScreen';
+import { ProfileScreen } from '../screens/ProfileScreen';
 import { AddProductScreen } from '../screens/AddProductScreen';
+import { OrdersScreen } from '../screens/OrdersScreen';
 import { MarketplaceScreen } from '../screens/MarketplaceScreen';
+
+import { useNetInfo } from '@react-native-community/netinfo';
+import { Colors } from '../constants/colors';
 
 const Stack = createStackNavigator();
 
 export const RootNavigator = () => {
   const { isAuthenticated, isGuest } = useAuthStore();
+  const netInfo = useNetInfo();
 
   return (
     <NavigationContainer>
       <View style={{ flex: 1 }}>
+        {!netInfo.isConnected && netInfo.type !== 'unknown' && (
+          <View style={styles.offlineBanner}>
+            <Text style={styles.offlineText}>No Internet Connection - Offline Mode Active</Text>
+          </View>
+        )}
         <Stack.Navigator id="root" screenOptions={{ headerShown: false }}>
           {!isAuthenticated && !isGuest ? (
             <>
@@ -43,6 +54,7 @@ export const RootNavigator = () => {
               <Stack.Screen name="BusinessInsights" component={BusinessInsightsScreen} />
               <Stack.Screen name="LessonPlayer" component={LessonPlayerScreen} />
               <Stack.Screen name="BecomeSeller" component={BecomeSellerScreen} />
+              <Stack.Screen name="Orders" component={OrdersScreen} />
               <Stack.Screen name="AddProduct" component={AddProductScreen} />
               <Stack.Screen name="MarketplaceBrowse" component={MarketplaceScreen} />
             </>
@@ -55,3 +67,17 @@ export const RootNavigator = () => {
     </NavigationContainer>
   );
 };
+
+const styles = StyleSheet.create({
+  offlineBanner: {
+    backgroundColor: '#FF3B30',
+    padding: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  offlineText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+});

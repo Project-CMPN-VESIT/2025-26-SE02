@@ -43,7 +43,7 @@ export const getHealthArticles = async (req: Request, res: Response): Promise<vo
 export const getHealthArticleById = async (req: Request, res: Response): Promise<void> => {
   try {
     const article = await prisma.healthArticle.findUnique({
-      where: { id: req.params.id },
+      where: { id: req.params.id as string },
       include: { category: true },
     });
     if (!article) { res.status(404).json({ error: 'Article not found' }); return; }
@@ -94,7 +94,7 @@ export const getSchemes = async (req: Request, res: Response): Promise<void> => 
 /** GET /info/schemes/:id */
 export const getSchemeById = async (req: Request, res: Response): Promise<void> => {
   try {
-    const scheme = await prisma.scheme.findUnique({ where: { id: req.params.id } });
+    const scheme = await prisma.scheme.findUnique({ where: { id: req.params.id as string } });
     if (!scheme) { res.status(404).json({ error: 'Scheme not found' }); return; }
     res.json(scheme);
   } catch (error) {

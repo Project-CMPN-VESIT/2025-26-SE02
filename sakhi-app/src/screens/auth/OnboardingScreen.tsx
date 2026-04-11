@@ -6,29 +6,30 @@ import { Spacing, Typography } from '../../constants/typography';
 import { Button } from '../../components/Button';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 
-const { width, height } = Dimensions.get('window');
+const { width } = Dimensions.get('window');
 
 const slides = [
   {
     id: '1',
-    titleKey: 'Onboarding 1 Title',
-    descKey: 'Onboarding 1 Desc',
-    image: require('../../../assets/images/ob_empower.png'),
+    titleKey: 'onboarding1Title',
+    descKey: 'onboarding1Desc',
+    image: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?q=80&w=800',
     gradient: ['#FF6F61', '#FEAC5E'], 
   },
   {
     id: '2',
-    titleKey: 'Onboarding 2 Title',
-    descKey: 'Onboarding 2 Desc',
-    image: require('../../../assets/images/ob_learning.png'),
+    titleKey: 'onboarding2Title',
+    descKey: 'onboarding2Desc',
+    image: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=800',
     gradient: ['#4ECDC4', '#556270'],
   },
   {
     id: '3',
-    titleKey: 'Community',
-    descKey: 'Onboarding 2 Desc',
-    image: require('../../../assets/images/ob_community.png'),
+    titleKey: 'community',
+    descKey: 'onboarding2Desc',
+    image: 'https://images.unsplash.com/photo-1531206715517-5c0ba140b2b8?q=80&w=800',
     gradient: ['#6A11CB', '#2575FC'],
   },
 ];
@@ -65,7 +66,7 @@ export const OnboardingScreen = () => {
       {/* Background Image with Gradient Overlay */}
       <View style={styles.imageWrapper}>
         <Image 
-          source={typeof slide.image === 'string' ? { uri: slide.image } : slide.image} 
+          source={{ uri: slide.image }} 
           style={styles.backgroundImage} 
           resizeMode="cover"
         />
@@ -84,7 +85,7 @@ export const OnboardingScreen = () => {
             </Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.skipButton} onPress={SkipOnboardingAction}>
-            <Text style={styles.skipText}>{AppTranslations('Skip') || 'Skip'}</Text>
+            <Text style={styles.skipText}>{AppTranslations('skip')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -120,13 +121,13 @@ export const OnboardingScreen = () => {
 
           <TouchableOpacity style={styles.primaryBtn} onPress={ProceedToNextSlideAction}>
              <LinearGradient 
-               colors={['#FF6F61', '#FEAC5E']} 
-               start={{x:0, y:0}} 
-               end={{x:1, y:1}} 
-               style={styles.gradientBtn}
+                colors={['#FF6F61', '#FEAC5E']} 
+                start={{x:0, y:0}} 
+                end={{x:1, y:1}} 
+                style={styles.gradientBtn}
              >
                 <Text style={styles.btnText}>
-                  {ActiveSlideIndex === slides.length - 1 ? AppTranslations('Get Started') : AppTranslations('Continue')}
+                  {ActiveSlideIndex === slides.length - 1 ? AppTranslations('getStarted') : AppTranslations('continue')}
                 </Text>
                 <Ionicons name="arrow-forward" size={20} color={Colors.white} style={{ marginLeft: 8 }} />
              </LinearGradient>
@@ -168,14 +169,14 @@ const styles = StyleSheet.create({
   skipText: { fontSize: 16, color: Colors.white, fontWeight: '700', opacity: 0.8 },
   textContainer: { paddingHorizontal: Spacing.xl, marginBottom: 30 },
   glassCard: {
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(0,0,0,0.5)',
     padding: 24,
     borderRadius: 28,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
   },
   title: { 
-    fontSize: 40, 
+    fontSize: 32, 
     fontWeight: '900', 
     color: Colors.white, 
     marginBottom: 12,
@@ -199,4 +200,3 @@ const styles = StyleSheet.create({
   gradientBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   btnText: { color: Colors.white, fontSize: 18, fontWeight: '800' },
 });
-import { Ionicons } from '@expo/vector-icons';

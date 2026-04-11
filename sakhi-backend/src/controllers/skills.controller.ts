@@ -56,7 +56,7 @@ export const getCourses = async (req: Request, res: Response): Promise<void> => 
 export const getCourseById = async (req: Request, res: Response): Promise<void> => {
   try {
     const course = await prisma.course.findUnique({
-      where: { id: req.params.id },
+      where: { id: req.params.id as string },
       include: {
         lessons: { orderBy: { order: 'asc' } },
         _count: { select: { lessons: true } },
@@ -74,7 +74,7 @@ export const getCourseById = async (req: Request, res: Response): Promise<void> 
 export const enrollCourse = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user?.userId;
-    const courseId = req.params.id;
+    const courseId = req.params.id as string;
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
 
     const progress = await prisma.userCourseProgress.upsert({
@@ -93,7 +93,7 @@ export const enrollCourse = async (req: AuthRequest, res: Response): Promise<voi
 export const updateLessonProgress = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.userId;
-    const lessonId = req.params.id;
+    const lessonId = req.params.id as string;
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
 
     const lesson = await prisma.lesson.findUnique({
@@ -179,7 +179,7 @@ async function markLessonComplete(
 export const completeLesson = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.userId;
-    const lessonId = req.params.id;
+    const lessonId = req.params.id as string;
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
 
     const result = await markLessonComplete(userId, lessonId);
@@ -199,7 +199,7 @@ export const completeLesson = async (req: AuthRequest, res: Response): Promise<v
 export const submitQuiz = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user!.userId;
-    const courseId = req.params.id;
+    const courseId = req.params.id as string;
     const { lessonId, answers } = req.body as { lessonId: string; answers: string[] };
 
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }

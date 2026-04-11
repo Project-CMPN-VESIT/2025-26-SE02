@@ -3,12 +3,11 @@ import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions, Image,
   Modal, TextInput, SafeAreaView, KeyboardAvoidingView, Platform,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
 import { Card } from '../components/Card';
-import { Avatar } from '../components/Avatar';
-import { BadgeChip } from '../components/BadgeChip';
 import { ProgressBar } from '../components/ProgressBar';
 import { BilingualText } from '../components/BilingualText';
 import { useAuthStore } from '../store/authStore';
@@ -26,6 +25,7 @@ export const ProfileScreen = () => {
   const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const { t: AppTranslations, i18n } = useTranslation();
   const { logout: UserLogoutAction, user } = useAuthStore();
+  const navigation = useNavigation<any>();
   const [ActiveTabCategory, setActiveTabCategory] = useState<'skills' | 'products' | 'settings'>('skills');
   const [editModalVisible, setEditModalVisible] = useState(false);
 
@@ -41,7 +41,7 @@ export const ProfileScreen = () => {
 
   const validateName = (value: string) => {
     if (!value.trim()) {
-      setNameError('Full name is required / पूरा नाम आवश्यक है');
+      setNameError(AppTranslations('fullNameRequired'));
     } else {
       setNameError('');
     }
@@ -49,9 +49,9 @@ export const ProfileScreen = () => {
 
   const validatePhone = (value: string) => {
     if (!value.trim()) {
-      setPhoneError('Mobile number is required / मोबाइल नंबर आवश्यक है');
+      setPhoneError(AppTranslations('phoneRequired'));
     } else if (!PHONE_REGEX.test(value.trim())) {
-      setPhoneError('Enter a valid 10-digit Indian mobile number / मान्य 10-अंकीय मोबाइल नंबर दर्ज करें');
+      setPhoneError(AppTranslations('phoneInvalid'));
     } else {
       setPhoneError('');
     }
@@ -59,9 +59,9 @@ export const ProfileScreen = () => {
 
   const validatePin = (value: string) => {
     if (!value.trim()) {
-      setPinError('PIN is required / पिन आवश्यक है');
+      setPinError(AppTranslations('pinRequired'));
     } else if (value.trim().length !== 4) {
-      setPinError('PIN must be exactly 4 digits / पिन ठीक 4 अंकों का होना चाहिए');
+      setPinError(AppTranslations('pinInvalid'));
     } else {
       setPinError('');
     }
@@ -87,7 +87,6 @@ export const ProfileScreen = () => {
     validatePhone(editPhone);
     validatePin(editPin);
     if (!isEditFormValid) return;
-    // TODO: call update profile API
     setEditModalVisible(false);
   };
 
@@ -98,8 +97,6 @@ export const ProfileScreen = () => {
       accessible={true}
       accessibilityRole="button"
       accessibilityLabel={`${label} tab`}
-      accessibilityHint={`Switch to ${label} tab / ${label} टैब पर जाएं`}
-      accessibilityState={{ selected: ActiveTabCategory === id }}
     >
       <Text style={[styles.tabBtnText, ActiveTabCategory === id && styles.activeTabBtnText]}>{label}</Text>
     </TouchableOpacity>
@@ -111,12 +108,9 @@ export const ProfileScreen = () => {
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
         <View style={styles.profileHeaderSection}>
           <Image
-            source={{ uri: 'file:///C:/Users/TANVI/.gemini/antigravity/brain/310072ee-816c-492e-b2d5-25aed2d5716d/indian_woman_tailoring_work_1774381829967.png' }}
+            source={{ uri: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?q=80&w=800' }}
             style={styles.profileBgImage}
             blurRadius={2}
-            accessible={true}
-            accessibilityRole="image"
-            accessibilityLabel="Profile background image / प्रोफाइल पृष्ठभूमि छवि"
           />
           <LinearGradient colors={['rgba(0,0,0,0.4)', 'rgba(0,0,0,0.7)']} style={StyleSheet.absoluteFill} />
 
@@ -124,30 +118,23 @@ export const ProfileScreen = () => {
             <Image
               source={require('../../assets/images/profile.png')}
               style={styles.avatar}
-              accessible={true}
-              accessibilityRole="image"
-              accessibilityLabel={`${ActiveUserProfile.profile?.fullName || 'User'}'s profile picture / प्रोफाइल फोटो`}
             />
             <Text style={styles.userNameText}>{ActiveUserProfile.profile?.fullName || 'Sakhi'}</Text>
-            <Text style={styles.userSubText}>{AppTranslations('Member since {{date}}', { date: 'Jan 2026' })}</Text>
+            <Text style={styles.userSubText}>{AppTranslations('memberSince', { date: 'Jan 2026' })}</Text>
             <TouchableOpacity
               style={styles.editProfileBtn}
               onPress={openEditModal}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="Edit profile / प्रोफाइल संपादित करें"
-              accessibilityHint="Opens a form to edit your profile details / प्रोफाइल विवरण संपादित करने के लिए फ़ॉर्म खोलता है"
             >
               <Ionicons name="pencil-outline" size={14} color={Colors.white} />
-              <Text style={styles.editProfileBtnText}>Edit Profile / प्रोफाइल संपादित करें</Text>
+              <BilingualText textEn="Edit Profile" textHi="प्रोफाइल संपादित करें" style={styles.editProfileBtnText} />
             </TouchableOpacity>
           </View>
         </View>
 
         <View style={styles.tabsContainer}>
-          <NavigationTabButton id="skills" label={AppTranslations('My Skills')} />
-          <NavigationTabButton id="products" label={AppTranslations('My Products')} />
-          <NavigationTabButton id="settings" label={AppTranslations('Settings')} />
+          <NavigationTabButton id="skills" label={AppTranslations('mySkills')} />
+          <NavigationTabButton id="products" label={AppTranslations('myProducts')} />
+          <NavigationTabButton id="settings" label={AppTranslations('settings')} />
         </View>
 
         <View style={styles.tabContent}>
@@ -161,13 +148,9 @@ export const ProfileScreen = () => {
                     style={styles.courseTitle}
                   />
                   {course.certified && (
-                    <View
-                      style={styles.certifiedBadge}
-                      accessible={true}
-                      accessibilityLabel="Certified / प्रमाणित"
-                    >
+                    <View style={styles.certifiedBadge}>
                       <Ionicons name="checkmark-circle" size={14} color={Colors.success} />
-                      <Text style={styles.certifiedText}>{AppTranslations('Certified')}</Text>
+                      <Text style={styles.certifiedText}>{AppTranslations('certified')}</Text>
                     </View>
                   )}
                 </View>
@@ -180,15 +163,16 @@ export const ProfileScreen = () => {
           {ActiveTabCategory === 'products' && (
             <View style={styles.emptyState}>
               <Ionicons name="cart-outline" size={64} color={Colors.grey} />
-              <Text style={styles.emptyText}>{AppTranslations('Create Seller Profile Prompt')}</Text>
+              <BilingualText 
+                textEn="Start listing your products to grow your business" 
+                textHi="अपने व्यवसाय को बढ़ाने के लिए अपने उत्पादों को सूचीबद्ध करना शुरू करें" 
+                style={styles.emptyText} 
+              />
               <TouchableOpacity
                 style={styles.primaryBtn}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel="Get started as a seller / विक्रेता के रूप में शुरू करें"
-                accessibilityHint="Set up your seller profile / अपना विक्रेता प्रोफाइल सेट करें"
+                onPress={() => navigation.navigate('Business')}
               >
-                <Text style={styles.primaryBtnText}>{AppTranslations('Get Started')}</Text>
+                <Text style={styles.primaryBtnText}>{AppTranslations('getStarted')}</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -201,36 +185,17 @@ export const ProfileScreen = () => {
                   const newLang = i18n.language === 'en' ? 'hi' : 'en';
                   i18n.changeLanguage(newLang);
                 }}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel="Change language / भाषा बदलें"
-                accessibilityHint="Toggle between English and Hindi / अंग्रेज़ी और हिंदी के बीच स्विच करें"
               >
                 <Ionicons name="language-outline" size={22} color={Colors.primary} />
-                <Text style={styles.settingsText}>{AppTranslations('Language')}</Text>
-                <Ionicons name="chevron-forward" size={18} color={Colors.grey} />
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.settingsItem}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel="Notifications settings / सूचना सेटिंग"
-                accessibilityHint="Manage your notification preferences / अपनी अधिसूचना प्राथमिकताएं प्रबंधित करें"
-              >
-                <Ionicons name="notifications-outline" size={22} color={Colors.secondary} />
-                <Text style={styles.settingsText}>{AppTranslations('Notifications')}</Text>
+                <Text style={styles.settingsText}>{AppTranslations('language')}</Text>
                 <Ionicons name="chevron-forward" size={18} color={Colors.grey} />
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.settingsItem}
                 onPress={UserLogoutAction}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel="Logout / लॉगआउट"
-                accessibilityHint="Signs you out of your Sakhi account / आपके सखी खाते से साइन आउट करता है"
               >
                 <Ionicons name="log-out-outline" size={22} color={Colors.error} />
-                <Text style={[styles.settingsText, { color: Colors.error }]}>{AppTranslations('Logout')}</Text>
+                <Text style={[styles.settingsText, { color: Colors.error }]}>{AppTranslations('logout')}</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -244,7 +209,6 @@ export const ProfileScreen = () => {
         animationType="slide"
         transparent={true}
         onRequestClose={() => setEditModalVisible(false)}
-        accessibilityViewIsModal={true}
       >
         <KeyboardAvoidingView
           style={styles.modalOverlay}
@@ -252,65 +216,47 @@ export const ProfileScreen = () => {
         >
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Edit Profile / प्रोफाइल संपादित करें</Text>
-              <TouchableOpacity
-                onPress={() => setEditModalVisible(false)}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel="Close edit profile / संपादन बंद करें"
-                accessibilityHint="Closes the edit profile form without saving / बिना सहेजे फ़ॉर्म बंद करता है"
-              >
+              <BilingualText textEn="Edit Profile" textHi="प्रोफाइल संपादित करें" style={styles.modalTitle} />
+              <TouchableOpacity onPress={() => setEditModalVisible(false)}>
                 <Ionicons name="close" size={24} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
 
-            {/* Full Name */}
             <View style={[styles.inputWrapper, nameError ? styles.inputError : null]}>
               <TextInput
                 style={styles.input}
-                placeholder="Full Name / पूरा नाम"
+                placeholder={AppTranslations('fullName')}
                 placeholderTextColor="#AAA"
                 value={editName}
                 onChangeText={(v) => { setEditName(v); validateName(v); }}
                 autoCapitalize="words"
-                accessible={true}
-                accessibilityLabel="Full name input / पूरा नाम इनपुट"
-                accessibilityHint="Enter your full name / अपना पूरा नाम दर्ज करें"
               />
             </View>
             {nameError ? <Text style={styles.errorText}>{nameError}</Text> : null}
 
-            {/* Phone */}
             <View style={[styles.inputWrapper, phoneError ? styles.inputError : null]}>
               <TextInput
                 style={styles.input}
-                placeholder="Mobile Number / मोबाइल नंबर"
+                placeholder={AppTranslations('mobileNumber')}
                 placeholderTextColor="#AAA"
                 keyboardType="phone-pad"
                 maxLength={10}
                 value={editPhone}
                 onChangeText={(v) => { setEditPhone(v); validatePhone(v); }}
-                accessible={true}
-                accessibilityLabel="Mobile number input / मोबाइल नंबर इनपुट"
-                accessibilityHint="Enter your 10-digit Indian mobile number / अपना 10-अंकीय भारतीय मोबाइल नंबर दर्ज करें"
               />
             </View>
             {phoneError ? <Text style={styles.errorText}>{phoneError}</Text> : null}
 
-            {/* PIN */}
             <View style={[styles.inputWrapper, pinError ? styles.inputError : null]}>
               <TextInput
                 style={styles.input}
-                placeholder="New PIN / नया पिन (4 digits)"
+                placeholder={AppTranslations('pinLabel')}
                 placeholderTextColor="#AAA"
                 secureTextEntry
                 keyboardType="numeric"
                 maxLength={4}
                 value={editPin}
                 onChangeText={(v) => { setEditPin(v); validatePin(v); }}
-                accessible={true}
-                accessibilityLabel="New PIN input / नया पिन इनपुट"
-                accessibilityHint="Enter a new 4-digit PIN / नया 4-अंकीय पिन दर्ज करें"
               />
             </View>
             {pinError ? <Text style={styles.errorText}>{pinError}</Text> : null}
@@ -319,13 +265,8 @@ export const ProfileScreen = () => {
               style={[styles.saveBtn, !isEditFormValid && styles.disabledBtn]}
               onPress={handleSaveProfile}
               disabled={!isEditFormValid}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="Save profile / प्रोफाइल सहेजें"
-              accessibilityHint="Saves your updated profile information / आपकी अपडेट की गई प्रोफाइल जानकारी सहेजता है"
-              accessibilityState={{ disabled: !isEditFormValid }}
             >
-              <Text style={styles.saveBtnText}>Save / सहेजें</Text>
+              <Text style={styles.saveBtnText}>{AppTranslations('save')}</Text>
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
@@ -336,38 +277,12 @@ export const ProfileScreen = () => {
 
 const createStyles = (scaledFont: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
-  profileHeaderSection: {
-    height: 240,
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-  },
-  profileBgImage: {
-    ...StyleSheet.absoluteFillObject,
-    width: '100%',
-    height: '100%',
-  },
-  profileInfoOverlay: {
-    alignItems: 'center',
-    zIndex: 2,
-  },
-  avatar: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    borderWidth: 3,
-    borderColor: Colors.white,
-  },
-  userNameText: {
-    fontSize: scaledFont(24),
-    fontWeight: '800',
-    color: Colors.white,
-    marginTop: 10,
-  },
-  userSubText: {
-    fontSize: scaledFont(12),
-    color: 'rgba(255,255,255,0.8)',
-  },
+  profileHeaderSection: { height: 240, justifyContent: 'center', alignItems: 'center', overflow: 'hidden' },
+  profileBgImage: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
+  profileInfoOverlay: { alignItems: 'center', zIndex: 2 },
+  avatar: { width: 90, height: 90, borderRadius: 45, borderWidth: 3, borderColor: Colors.white },
+  userNameText: { fontSize: scaledFont(24), fontWeight: '800', color: Colors.white, marginTop: 10 },
+  userSubText: { fontSize: scaledFont(12), color: 'rgba(255,255,255,0.8)' },
   editProfileBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -379,12 +294,7 @@ const createStyles = (scaledFont: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.4)',
   },
-  editProfileBtnText: {
-    fontSize: scaledFont(12),
-    color: Colors.white,
-    fontWeight: '600',
-    marginLeft: 6,
-  },
+  editProfileBtnText: { fontSize: scaledFont(12), color: Colors.white, fontWeight: '600', marginLeft: 6 },
   tabsContainer: {
     flexDirection: 'row',
     backgroundColor: Colors.white,
@@ -413,75 +323,17 @@ const createStyles = (scaledFont: any) => StyleSheet.create({
   emptyText: { fontSize: scaledFont(Typography.fontSizeBase), color: Colors.textSecondary, marginVertical: 20, textAlign: 'center' },
   primaryBtn: { backgroundColor: Colors.primary, paddingHorizontal: 30, paddingVertical: 12, borderRadius: 25 },
   primaryBtnText: { color: Colors.white, fontWeight: Typography.fontWeightBold, fontSize: scaledFont(14) },
-  settingsItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.white,
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 10,
-  },
+  settingsItem: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.white, padding: 16, borderRadius: 12, marginBottom: 10 },
   settingsText: { flex: 1, marginLeft: 15, fontSize: scaledFont(Typography.fontSizeBase), fontWeight: Typography.fontWeightMedium },
-  // Modal styles
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end',
-  },
-  modalCard: {
-    backgroundColor: Colors.white,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    padding: Spacing.xl,
-    paddingBottom: 40,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: Spacing.xl,
-  },
-  modalTitle: {
-    fontSize: scaledFont(Typography.fontSizeLG),
-    fontWeight: Typography.fontWeightBold,
-    color: Colors.textPrimary,
-  },
-  inputWrapper: {
-    height: 56,
-    borderWidth: 1.5,
-    borderColor: '#EFEFEF',
-    borderRadius: 16,
-    backgroundColor: '#F9F9F9',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.md,
-    marginBottom: 4,
-  },
-  inputError: {
-    borderColor: Colors.error,
-  },
-  input: {
-    fontSize: scaledFont(15),
-    color: Colors.textPrimary,
-    flex: 1,
-  },
-  errorText: {
-    fontSize: scaledFont(12),
-    color: Colors.error,
-    marginBottom: Spacing.sm,
-    marginLeft: 4,
-  },
-  saveBtn: {
-    backgroundColor: Colors.primary,
-    height: 56,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: Spacing.md,
-  },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  modalCard: { backgroundColor: Colors.white, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: Spacing.xl, paddingBottom: 40 },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.xl },
+  modalTitle: { fontSize: scaledFont(Typography.fontSizeLG), fontWeight: Typography.fontWeightBold, color: Colors.textPrimary },
+  inputWrapper: { height: 56, borderWidth: 1.5, borderColor: '#EFEFEF', borderRadius: 16, backgroundColor: '#F9F9F9', justifyContent: 'center', paddingHorizontal: Spacing.md, marginBottom: 4 },
+  inputError: { borderColor: Colors.error },
+  input: { fontSize: scaledFont(15), color: Colors.textPrimary, flex: 1 },
+  errorText: { fontSize: scaledFont(12), color: Colors.error, marginBottom: Spacing.sm, marginLeft: 4 },
+  saveBtn: { backgroundColor: Colors.primary, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginTop: Spacing.md },
   disabledBtn: { opacity: 0.5 },
-  saveBtnText: {
-    color: Colors.white,
-    fontSize: scaledFont(16),
-    fontWeight: Typography.fontWeightBold,
-  },
+  saveBtnText: { color: Colors.white, fontSize: scaledFont(16), fontWeight: Typography.fontWeightBold },
 });

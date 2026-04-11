@@ -8,17 +8,8 @@ import { CustomHeader } from '../components/CustomHeader';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useScaledFont } from '../utils/accessibility';
-import api from '../services/api';
-
-interface Product {
-  id: string;
-  nameEn: string;
-  nameHi: string;
-  price: number;
-  imageUrl: string | null;
-  category: string | null;
-  seller: { businessName: string };
-}
+import { ProductDetailsModal } from '../components/ProductDetailsModal';
+import { marketplaceService, Product } from '../services/marketplace.service';
 
 export const MarketplaceScreen = () => {
   const scaledFont = useScaledFont();
@@ -26,31 +17,38 @@ export const MarketplaceScreen = () => {
   const navigation = useNavigation<any>();
 
   const [Products, setProducts] = useState<Product[]>([]);
+  const [SelectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [IsModalVisible, setIsModalVisible] = useState(false);
   const [IsLoading, setIsLoading] = useState(true);
   const [IsLoadingMore, setIsLoadingMore] = useState(false);
   const [Refreshing, setRefreshing] = useState(false);
   const [Page, setPage] = useState(1);
   const [HasMore, setHasMore] = useState(true);
 
-  const fetchProducts = useCallback(async (pageNum: number, append = false) => {
+  const fetchProducts = async (pageNum: number, append = false) => {
     try {
-      if (pageNum === 1 && !append) setIsLoading(true);
+      if (pageNum === 1) setIsLoading(true);
       else setIsLoadingMore(true);
 
-      const { data } = await api.get(`/marketplace/products?page=${pageNum}&limit=20`);
-      const newProducts: Product[] = data.data || data;
+      const { data } = await marketplaceService.getProducts(pageNum, 10);
+      const newProducts = data.data;
 
       setProducts(prev => append ? [...prev, ...newProducts] : newProducts);
-      setHasMore(data.pagination?.hasMore ?? false);
+      setHasMore(data.pagination.hasMore);
       setPage(pageNum);
-    } catch (error) {
-      console.error('fetchProducts error:', error);
+    } catch (e) {
+      console.error('fetchProducts error:', e);
     } finally {
       setIsLoading(false);
       setIsLoadingMore(false);
       setRefreshing(false);
     }
-  }, []);
+  };
+
+  const onProductPress = (product: Product) => {
+    setSelectedProduct(product);
+    setIsModalVisible(true);
+  };
 
   useEffect(() => {
     fetchProducts(1);
@@ -68,7 +66,12 @@ export const MarketplaceScreen = () => {
   };
 
   const renderProduct = ({ item }: { item: Product }) => (
-    <Card style={styles.productCard} noPadding>
+    <Card 
+      style={styles.productCard} 
+      onPress={() => onProductPress(item)}
+      accessibilityRole="button"
+      accessibilityLabel={`View product: ${item.nameEn}, Price: ${item.price} rupees`}
+    >
       <Image
         source={{ uri: item.imageUrl || 'https://via.placeholder.com/150' }}
         style={styles.productImage}
@@ -120,6 +123,13 @@ export const MarketplaceScreen = () => {
             />
           </View>
         }
+      />
+
+      <ProductDetailsModal 
+        visible={IsModalVisible}
+        product={SelectedProduct}
+        onClose={() => setIsModalVisible(false)}
+        onSuccess={() => fetchProducts(1)}
       />
     </View>
   );
