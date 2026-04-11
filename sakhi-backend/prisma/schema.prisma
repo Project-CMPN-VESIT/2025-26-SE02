@@ -12,13 +12,17 @@ datasource db {
 model User {
   id            String    @id @default(uuid())
   email         String    @unique
-  pin           String    // Hashed PIN
+  pin           String
   role          Role      @default(USER)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   profile       Profile?
 
-  // Relations
+  // ✅ FOLLOW SYSTEM (CLEANED)
+  followers     Follow[] @relation("UserFollowers")
+  following     Follow[] @relation("UserFollowing")
+
+  // Existing
   posts           Post[]
   comments        Comment[]
   likes           Like[]
@@ -29,6 +33,20 @@ model User {
   lessonProgress  LessonProgress[]
 }
 
+model Follow {
+  id           String @id @default(uuid())
+
+  followerId   String
+  followingId  String
+
+  // 👇 VERY IMPORTANT (clear direction)
+  follower     User @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  following    User @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  createdAt    DateTime @default(now())
+
+  @@unique([followerId, followingId])
+}
 model Profile {
   id          String   @id @default(uuid())
   userId      String   @unique
@@ -250,3 +268,4 @@ model Scheme {
   category      String?
   createdAt     DateTime @default(now())
 }
+
