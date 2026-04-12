@@ -1,6 +1,18 @@
 import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth.middleware';
 import prisma from '../utils/prisma';
+import { v2 as cloudinary } from 'cloudinary';
+import multer from 'multer';
+
+// ─── Cloudinary config ────────────────────────────────────────────────────────
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+});
+
+// Multer memory storage for image uploads
+export const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
 
 // ─── Pagination helper ────────────────────────────────────────────────────────
 
@@ -26,7 +38,7 @@ export const getProducts = async (req: Request, res: Response): Promise<void> =>
         skip,
         take: limit,
         include: { seller: { select: { businessName: true } } },
-        orderBy: { nameEn: 'asc' },
+        orderBy: { createdAt: 'desc' },
       }),
       prisma.product.count({ where }),
     ]);
@@ -36,16 +48,38 @@ export const getProducts = async (req: Request, res: Response): Promise<void> =>
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit), hasMore: skip + limit < total },
     });
   } catch (error) {
+    console.error('getProducts error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 };
 
+/** GET /marketplace/products/me — seller's own products */
+export const getMyProducts = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+    const seller = await prisma.marketplaceSeller.findUnique({ where: { userId } });
+    if (!seller) { res.json([]); return; }
+
+    const products = await prisma.product.findMany({
+      where: { sellerId: seller.id },
+      orderBy: { createdAt: 'desc' },
+    });
+    res.json(products);
+  } catch (error) {
+    console.error('getMyProducts error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+/** GET /marketplace/products/:id */
 export const getProductById = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
     const product = await prisma.product.findUnique({
       where: { id },
-      include: { seller: true },
+      include: { seller: { select: { businessName: true, description: true } } },
     });
     if (!product) { res.status(404).json({ error: 'Product not found' }); return; }
     res.json(product);
@@ -54,16 +88,18 @@ export const getProductById = async (req: Request, res: Response): Promise<void>
   }
 };
 
+// ─── Seller Onboarding ───────────────────────────────────────────────────────
+
 export const becomeSeller = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user?.userId;
-    const { businessName, description } = req.body;
+    const { businessName, description, category } = req.body;
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
 
     const seller = await prisma.marketplaceSeller.upsert({
       where: { userId },
-      update: { businessName, description },
-      create: { userId, businessName, description },
+      update: { businessName, description, category },
+      create: { userId, businessName, description, category },
     });
 
     // Update user role to SELLER
@@ -79,20 +115,16 @@ export const becomeSeller = async (req: AuthRequest, res: Response): Promise<voi
   }
 };
 
+// ─── Product CRUD ────────────────────────────────────────────────────────────
+
 export const createProduct = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user?.userId;
-    const { nameEn, nameHi, price, description, category, imageUrl, stock } = req.body;
+    const { nameEn, nameHi, price, description, category, imageUrl, imagePublicId, stock } = req.body;
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
 
-    const seller = await prisma.marketplaceSeller.findUnique({
-      where: { userId },
-    });
-
-    if (!seller) {
-      res.status(403).json({ error: 'You must be a seller to create products' });
-      return;
-    }
+    const seller = await prisma.marketplaceSeller.findUnique({ where: { userId } });
+    if (!seller) { res.status(403).json({ error: 'You must be a seller to create products' }); return; }
 
     const product = await prisma.product.create({
       data: {
@@ -103,6 +135,7 @@ export const createProduct = async (req: AuthRequest, res: Response): Promise<vo
         description,
         category,
         imageUrl,
+        imagePublicId,
         stock: parseInt(stock) || 0,
       },
     });
@@ -113,49 +146,113 @@ export const createProduct = async (req: AuthRequest, res: Response): Promise<vo
   }
 };
 
+/** PUT /marketplace/products/:id — with ownership check */
 export const updateProduct = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
+    const userId = req.user?.userId;
     const id = req.params.id as string;
-    const product = await prisma.product.update({
+    if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+    const product = await prisma.product.findUnique({
       where: { id },
-      data: req.body,
+      include: { seller: { select: { userId: true } } },
     });
-    res.json(product);
+
+    if (!product) { res.status(404).json({ error: 'Product not found' }); return; }
+    if (product.seller.userId !== userId) { res.status(403).json({ error: 'You can only edit your own products' }); return; }
+
+    const updated = await prisma.product.update({ where: { id }, data: req.body });
+    res.json(updated);
   } catch (error) {
+    console.error('updateProduct error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 };
 
+/** DELETE /marketplace/products/:id — with ownership check */
 export const deleteProduct = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
+    const userId = req.user?.userId;
     const id = req.params.id as string;
+    if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+    const product = await prisma.product.findUnique({
+      where: { id },
+      include: { seller: { select: { userId: true } } },
+    });
+
+    if (!product) { res.status(404).json({ error: 'Product not found' }); return; }
+    if (product.seller.userId !== userId) { res.status(403).json({ error: 'You can only delete your own products' }); return; }
+
+    // Delete Cloudinary image if exists
+    if (product.imagePublicId) {
+      await cloudinary.uploader.destroy(product.imagePublicId).catch(() => {});
+    }
+
     await prisma.product.delete({ where: { id } });
-    res.json({ message: 'Product deleted' });
+    res.json({ message: 'Product deleted successfully' });
   } catch (error) {
+    console.error('deleteProduct error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 };
 
-export const getMyProducts = async (req: AuthRequest, res: Response): Promise<void> => {
+// ─── Image Upload ────────────────────────────────────────────────────────────
+
+export const uploadProductImage = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    if (!req.file) { res.status(400).json({ error: 'No image file provided' }); return; }
+
+    const result = await new Promise<any>((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        { folder: 'sakhi/products', resource_type: 'image' },
+        (error, result) => {
+          if (error) reject(error);
+          else resolve(result);
+        }
+      );
+      stream.end(req.file!.buffer);
+    });
+
+    res.json({ imageUrl: result.secure_url, imagePublicId: result.public_id });
+  } catch (error) {
+    console.error('uploadProductImage error:', error);
+    res.status(500).json({ error: 'Failed to upload image' });
+  }
+};
+
+// ─── Analytics ───────────────────────────────────────────────────────────────
+
+export const getSellerAnalytics = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user?.userId;
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
 
-    const seller = await prisma.marketplaceSeller.findUnique({
-      where: { userId },
-    });
+    const seller = await prisma.marketplaceSeller.findUnique({ where: { userId } });
+    if (!seller) { res.json({ totalProducts: 0, totalOrders: 0, totalRevenue: 0 }); return; }
 
-    if (!seller) {
-      res.json([]);
-      return;
-    }
+    const totalProducts = await prisma.product.count({ where: { sellerId: seller.id } });
 
-    const products = await prisma.product.findMany({
+    // Get all product IDs for this seller
+    const sellerProducts = await prisma.product.findMany({
       where: { sellerId: seller.id },
-      orderBy: { nameEn: 'asc' },
+      select: { id: true },
     });
-    res.json(products);
+    const productIds = sellerProducts.map(p => p.id);
+
+    // Find orders containing these products
+    const orderItems = await prisma.orderItem.findMany({
+      where: { productId: { in: productIds } },
+      include: { order: { select: { status: true } } },
+    });
+
+    const paidItems = orderItems.filter(item => item.order.status === 'PAID' || item.order.status === 'PROCESSING' || item.order.status === 'DELIVERED');
+    const totalOrders = new Set(paidItems.map(item => item.orderId)).size;
+    const totalRevenue = paidItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+    res.json({ totalProducts, totalOrders, totalRevenue });
   } catch (error) {
+    console.error('getSellerAnalytics error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 };
@@ -178,6 +275,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
     });
     res.status(201).json(order);
   } catch (error) {
+    console.error('createOrder error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 };

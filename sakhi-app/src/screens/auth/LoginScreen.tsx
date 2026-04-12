@@ -12,6 +12,7 @@ import { Spacing, Typography } from '../../constants/typography';
 import { LinearGradient } from 'expo-linear-gradient';
 import { login } from '../../services/auth.service';
 import { useNavigation } from '@react-navigation/native';
+import { toastService } from '../../utils/toast';
 
 const { width } = Dimensions.get('window');
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -55,12 +56,13 @@ export const LoginScreen = () => {
       setIsLoading(true);
       const user = await login(email.trim(), pin.trim());
       await storeLogin(user, user.accessToken ?? '');
+      toastService.success('Welcome back! 👋', 'Login successful');
     } catch (error: any) {
       const message =
         error?.response?.data?.message ||
         error?.response?.data?.error ||
         'Login failed. Please check your credentials.';
-      Alert.alert('Login Failed', message);
+      toastService.error('Login Failed', message);
     } finally {
       setIsLoading(false);
     }
@@ -102,7 +104,7 @@ export const LoginScreen = () => {
                   style={styles.logoInner}
                 >
                   <Image
-                    source={{ uri: 'https://cdn-icons-png.flaticon.com/512/4333/4333609.png' }}
+                    source={require('../../../assets/images/logo.png')}
                     style={styles.logo}
                     resizeMode="contain"
                     accessible={true}

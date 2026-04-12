@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator, RefreshControl } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
@@ -10,7 +10,7 @@ import { CustomHeader } from '../components/CustomHeader';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useScaledFont } from '../utils/accessibility';
 import { useAuthStore } from '../store/authStore';
-import { marketplaceService, Product } from '../services/marketplace.service';
+import { marketplaceService, Product, SellerAnalytics } from '../services/marketplace.service';
 
 export const BusinessScreen = () => {
   const scaledFont = useScaledFont();
@@ -20,11 +20,11 @@ export const BusinessScreen = () => {
   const { user } = useAuthStore();
 
   const [Products, setProducts] = useState<Product[]>([]);
-  const [Stats, setStats] = useState({ totalRevenue: 0, itemsSold: 0 });
+  const [Analytics, setAnalytics] = useState<SellerAnalytics>({ totalProducts: 0, totalOrders: 0, totalRevenue: 0 });
   const [IsLoading, setIsLoading] = useState(true);
   const [Refreshing, setRefreshing] = useState(false);
 
-  // Check if user is seller
+  // Check if user is seller — case-insensitive
   const isSeller = user?.role?.toUpperCase() === 'SELLER';
 
   const fetchBusinessData = async () => {
@@ -34,12 +34,12 @@ export const BusinessScreen = () => {
     }
     
     try {
-      const { data } = await marketplaceService.getMyProducts();
-      setProducts(data);
-      
-      // Calculate simple stats
-      const totalRevenue = data.reduce((acc: number, curr: Product) => acc + (curr.price * (10 - curr.stock)), 0); // Mock items sold calculation
-      setStats({ totalRevenue, itemsSold: Math.floor(totalRevenue / 100) });
+      const [productsRes, analyticsRes] = await Promise.all([
+        marketplaceService.getMyProducts(),
+        marketplaceService.getAnalytics(),
+      ]);
+      setProducts(productsRes.data);
+      setAnalytics(analyticsRes.data);
     } catch (error) {
       console.error('fetchBusinessData error:', error);
     } finally {
@@ -51,6 +51,7 @@ export const BusinessScreen = () => {
   // Re-fetch data when screen is focused
   useFocusEffect(
     useCallback(() => {
+      setIsLoading(true);
       fetchBusinessData();
     }, [isSeller])
   );
@@ -72,7 +73,7 @@ export const BusinessScreen = () => {
     return (
       <View style={styles.container}>
         <CustomHeader EnglishTitle="Business" HindiTitle="व्यापार" />
-        <ScrollView contentContainerStyle={styles.onboardingContainer}>
+        <View style={styles.onboardingContainer}>
           <View style={styles.heroIcon}>
             <Ionicons name="briefcase-outline" size={80} color={Colors.primary} />
           </View>
@@ -92,12 +93,12 @@ export const BusinessScreen = () => {
             onPress={() => navigation.navigate('BecomeSeller')}
           >
             <BilingualText
-              textEn="Initialize Business Account"
-              textHi="व्यवसाय खाता शुरू करें"
+              textEn="Start a Business"
+              textHi="व्यवसाय शुरू करें"
               style={styles.startBtnText}
             />
           </TouchableOpacity>
-        </ScrollView>
+        </View>
       </View>
     );
   }
@@ -152,8 +153,8 @@ export const BusinessScreen = () => {
               <BilingualText textEn="Dashboard" textHi="डैशबोर्ड" style={styles.sectionTitle} />
             </View>
             <View style={styles.statsGrid}>
-              <BusinessStatisticCard labelEn="Total Revenue" labelHi="कुल राजस्व" value={`₹${Stats.totalRevenue}`} icon="cash-outline" color={Colors.primary} />
-              <BusinessStatisticCard labelEn="Items Sold" labelHi="बिकी हुई वस्तुएं" value={Stats.itemsSold} icon="cart-outline" color={Colors.secondary} />
+              <BusinessStatisticCard labelEn="Total Revenue" labelHi="कुल राजस्व" value={`₹${Analytics.totalRevenue}`} icon="cash-outline" color={Colors.primary} />
+              <BusinessStatisticCard labelEn="Total Orders" labelHi="कुल ऑर्डर" value={Analytics.totalOrders} icon="cart-outline" color={Colors.secondary} />
             </View>
 
             <View style={styles.sectionHeader}>

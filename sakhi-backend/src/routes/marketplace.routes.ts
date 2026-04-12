@@ -7,9 +7,12 @@ import {
   updateProduct,
   deleteProduct,
   getMyProducts,
+  uploadProductImage,
+  getSellerAnalytics,
   createOrder,
   getMyOrders,
   updateOrderStatus,
+  upload,
 } from '../controllers/marketplace.controller';
 import { protect } from '../middleware/auth.middleware';
 import { validate } from '../middleware/validate.middleware';
@@ -17,13 +20,30 @@ import { createProductSchema, createOrderSchema } from '../schemas/marketplace.s
 
 const router = Router();
 
-router.get('/products', getProducts);
-router.get('/products/me', protect, getMyProducts);
-router.get('/products/:id', getProductById);
+// Seller onboarding
 router.post('/seller', protect, becomeSeller);
+
+// Analytics (must be before /products/:id)
+router.get('/analytics', protect, getSellerAnalytics);
+
+// Product listing  
+router.get('/products', getProducts);
+
+// My products (MUST be before /:id to avoid route collision)
+router.get('/products/me', protect, getMyProducts);
+
+// Product by ID
+router.get('/products/:id', getProductById);
+
+// Product CRUD (protected)
 router.post('/products', protect, validate(createProductSchema), createProduct);
 router.put('/products/:id', protect, updateProduct);
 router.delete('/products/:id', protect, deleteProduct);
+
+// Image upload
+router.post('/products/upload-image', protect, upload.single('image'), uploadProductImage);
+
+// Orders
 router.post('/orders', protect, validate(createOrderSchema), createOrder);
 router.get('/orders', protect, getMyOrders);
 router.put('/orders/:id/status', protect, updateOrderStatus);

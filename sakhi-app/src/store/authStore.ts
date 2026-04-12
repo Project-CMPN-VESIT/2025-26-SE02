@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export interface User {
   id: string;
   phoneNumber: string;
-  role: 'USER' | 'ADMIN' | 'SELLER' | 'guest' | 'seller'; // Added 'seller' to match mock
+  role: 'USER' | 'ADMIN' | 'SELLER' | 'guest' | 'seller';
   createdAt: string;
   profile?: {
     fullName?: string;
@@ -36,18 +36,40 @@ interface AuthState {
   loginAsGuest: () => void;
   logout: () => Promise<void>;
   setLoading: (v: boolean) => void;
+  initialize: () => Promise<void>;
+  updateUserRole: (role: User['role']) => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   accessToken: null,
   isAuthenticated: false,
   isGuest: false,
-  isLoading: false,
+  isLoading: true,
+
+  initialize: async () => {
+    try {
+      const [token, userJson] = await AsyncStorage.multiGet(['accessToken', 'userData']);
+      const accessToken = token[1];
+      const userData = userJson[1];
+
+      if (accessToken && userData) {
+        const user = JSON.parse(userData) as User;
+        set({ user, accessToken, isAuthenticated: true, isGuest: false, isLoading: false });
+      } else {
+        set({ isLoading: false });
+      }
+    } catch (e) {
+      console.error('Auth initialize error:', e);
+      set({ isLoading: false });
+    }
+  },
 
   login: async (user, token) => {
-    // Key 'accessToken' matches what api.ts interceptor reads
-    await AsyncStorage.setItem('accessToken', token);
+    await AsyncStorage.multiSet([
+      ['accessToken', token],
+      ['userData', JSON.stringify(user)],
+    ]);
     set({ user, accessToken: token, isAuthenticated: true, isGuest: false });
   },
 
@@ -65,9 +87,17 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   logout: async () => {
-    // Both keys match what api.ts uses
-    await AsyncStorage.multiRemove(['accessToken', 'refreshToken']);
+    await AsyncStorage.multiRemove(['accessToken', 'refreshToken', 'userData']);
     set({ user: null, accessToken: null, isAuthenticated: false, isGuest: false });
+  },
+
+  updateUserRole: async (role) => {
+    const { user } = get();
+    if (user) {
+      const updatedUser = { ...user, role };
+      await AsyncStorage.setItem('userData', JSON.stringify(updatedUser));
+      set({ user: updatedUser });
+    }
   },
 
   setLoading: (v) => set({ isLoading: v }),

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, FlatList,
-  TouchableOpacity, Image, ActivityIndicator,
+  TouchableOpacity, Image, ActivityIndicator, ScrollView
 } from 'react-native';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
@@ -11,12 +11,15 @@ import { CustomHeader } from '../components/CustomHeader';
 import { useNavigation } from '@react-navigation/native';
 import { getCourses, getCategories } from '../services/skills.service';
 import { useAccessibilityStore } from '../store/accessibilityStore';
+import { toastService } from '../utils/toast';
 
 export const SkillsCategoriesScreen = () => {
   const navigation = useNavigation<any>();
   const { fontScale } = useAccessibilityStore();
+  const [allCourses, setAllCourses] = useState<any[]>([]);
   const [courses, setCourses] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
+  const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -26,8 +29,10 @@ export const SkillsCategoriesScreen = () => {
           getCourses(),
           getCategories(),
         ]);
-        setCourses(coursesData);
-        setCategories(categoriesData);
+        const coursesList = coursesData?.data || coursesData;
+        setAllCourses(Array.isArray(coursesList) ? coursesList : []);
+        setCourses(Array.isArray(coursesList) ? coursesList : []);
+        setCategories(Array.isArray(categoriesData) ? categoriesData : []);
       } catch (error) {
         console.error('Error loading skills:', error);
       } finally {
@@ -37,6 +42,15 @@ export const SkillsCategoriesScreen = () => {
     loadData();
   }, []);
 
+  const handleCategoryPress = (catId: string | null) => {
+    setActiveCategoryId(catId);
+    if (!catId) {
+      setCourses(allCourses);
+    } else {
+      setCourses(allCourses.filter(c => c.categoryId === catId));
+    }
+  };
+
   if (isLoading) {
     return (
       <View style={styles.container}>
@@ -44,19 +58,6 @@ export const SkillsCategoriesScreen = () => {
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={Colors.primary} />
           <Text style={styles.loadingText}>Loading courses...</Text>
-        </View>
-      </View>
-    );
-  }
-
-  if (!isLoading && courses.length === 0) {
-    return (
-      <View style={styles.container}>
-        <CustomHeader EnglishTitle="Learn Skills" HindiTitle="कौशल सीखें" ShowBackButton />
-        <View style={styles.loadingContainer}>
-          <Text style={styles.loadingText}>
-            No courses available. Please connect to the internet and try again. / इंटरनेट से कनेक्ट करें।
-          </Text>
         </View>
       </View>
     );
@@ -76,73 +77,78 @@ export const SkillsCategoriesScreen = () => {
                 Categories / श्रेणियां
               </Text>
             </View>
-            <FlatList
-              data={categories}
-              keyExtractor={(item) => item.id}
-              horizontal
-              showsHorizontalScrollIndicator={false}
+            <ScrollView 
+              horizontal 
+              showsHorizontalScrollIndicator={false} 
               contentContainerStyle={styles.categoriesList}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.categoryCard}
-                  accessible={true}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${item.nameEn} category / ${item.nameHi} श्रेणी`}
-                >
-                  <Card style={styles.cardInner}>
-                    <Text style={[styles.categoryName, { fontSize: 12 * fontScale }]}>
-                      {item.nameEn}
-                    </Text>
-                    <Text style={[styles.categoryNameHi, { fontSize: 10 * fontScale }]}>
-                      {item.nameHi}
-                    </Text>
-                  </Card>
-                </TouchableOpacity>
-              )}
-            />
+            >
+              <TouchableOpacity
+                 style={styles.categoryCard}
+                 onPress={() => handleCategoryPress(null)}
+              >
+                <Card style={[styles.cardInner, !activeCategoryId && styles.activeCard]}>
+                   <Ionicons name="apps" size={20} color={!activeCategoryId ? Colors.white : Colors.primary} />
+                   <Text style={[styles.categoryName, { fontSize: 12 * fontScale }, !activeCategoryId && { color: Colors.white }]}>All</Text>
+                </Card>
+              </TouchableOpacity>
+              {categories.map((item) => {
+                const isActive = activeCategoryId === item.id;
+                return (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={styles.categoryCard}
+                    onPress={() => handleCategoryPress(item.id)}
+                    accessible={true}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${item.nameEn} category / ${item.nameHi} श्रेणी`}
+                  >
+                    <Card style={[styles.cardInner, isActive && styles.activeCard]}>
+                      <Text style={[styles.categoryName, { fontSize: 12 * fontScale }, isActive && { color: Colors.white }]}>
+                        {item.nameEn}
+                      </Text>
+                      <Text style={[styles.categoryNameHi, { fontSize: 10 * fontScale }, isActive && { color: 'rgba(255,255,255,0.7)' }]}>
+                        {item.nameHi}
+                      </Text>
+                    </Card>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
             <View style={styles.sectionHeader}>
               <Text style={[styles.sectionTitle, { fontSize: 18 * fontScale }]}>
-                All Courses / सभी कोर्स
+                {activeCategoryId ? 'Filtered Courses' : 'All Courses'}
               </Text>
             </View>
           </View>
         }
         renderItem={({ item }) => (
           <Card style={styles.courseCard} noPadding>
-            {item.thumbnailUrl ? (
-              <Image source={{ uri: item.thumbnailUrl }} style={styles.courseThumb} />
-            ) : (
-              <View style={[styles.courseThumb, styles.courseThumbPlaceholder]}>
-                <Ionicons name="book-outline" size={40} color={Colors.primary} />
-              </View>
-            )}
+            <Image 
+              source={{ uri: item.thumbnailUrl || 'https://images.unsplash.com/photo-1544650030-3c9baf62424a' }} 
+              style={styles.courseThumb} 
+            />
             <View style={styles.courseInfo}>
-              <Text style={[styles.courseTitle, { fontSize: 16 * fontScale }]}>
-                {item.titleEn}
-              </Text>
-              <Text style={[styles.courseTitleHi, { fontSize: 13 * fontScale }]}>
-                {item.titleHi}
-              </Text>
-              {item.descriptionEn ? (
-                <Text style={[styles.courseDesc, { fontSize: 13 * fontScale }]}>
-                  {item.descriptionEn}
-                </Text>
-              ) : null}
+              <Text style={[styles.courseTitle, { fontSize: 16 * fontScale }]}>{item.titleEn}</Text>
+              <Text style={[styles.courseTitleHi, { fontSize: 13 * fontScale }]}>{item.titleHi}</Text>
+              <Text style={[styles.courseDesc, { fontSize: 13 * fontScale }]} numberOfLines={2}>{item.descriptionEn}</Text>
               <TouchableOpacity
                 style={styles.startBtn}
-                onPress={() => navigation.navigate('LessonPlayer', { course: item })}
-                accessible={true}
-                accessibilityRole="button"
-                accessibilityLabel={`Start ${item.titleEn} lesson / ${item.titleHi} पाठ शुरू करें`}
-                accessibilityHint="Opens the lesson player / पाठ प्लेयर खोलता है"
+                onPress={() => {
+                  toastService.info('📚 Starting course...', item.titleEn);
+                  navigation.navigate('LessonPlayer', { course: item });
+                }}
               >
-                <Text style={[styles.startBtnText, { fontSize: 14 * fontScale }]}>
-                  Start Lesson / पाठ शुरू करें
-                </Text>
+                <Text style={[styles.startBtnText, { fontSize: 14 * fontScale }]}>Start Learning</Text>
               </TouchableOpacity>
             </View>
           </Card>
         )}
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Ionicons name="book-outline" size={60} color={Colors.grey} />
+            <Text style={styles.emptyText}>No courses found in this category.</Text>
+          </View>
+        }
         showsVerticalScrollIndicator={false}
       />
     </View>
@@ -166,7 +172,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: Spacing.md,
     height: 80,
+    width: 100,
     justifyContent: 'center',
+    borderBottomWidth: 0
+  },
+  activeCard: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
   },
   categoryName: {
     textAlign: 'center',
@@ -200,4 +212,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   startBtnText: { color: Colors.white, fontWeight: '700' },
+  emptyContainer: { flex: 1, alignItems: 'center', marginTop: 60, padding: 40 },
+  emptyText: { color: Colors.textSecondary, textAlign: 'center', marginTop: 16 }
 });

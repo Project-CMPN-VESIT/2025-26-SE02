@@ -58,6 +58,7 @@ export const CustomDrawer = () => {
 
   const navItems = [
     { label: t('home'), icon: 'home-outline', screen: 'Home' },
+    { label: t('marketplace') || 'Marketplace', icon: 'cart-outline', screen: 'Marketplace' },
     { label: t('schemes'), icon: 'document-text-outline', screen: 'Schemes' },
     { label: t('community'), icon: 'people-outline', screen: 'Community' },
     { label: t('profile'), icon: 'person-outline', screen: 'Profile' },
@@ -85,7 +86,11 @@ export const CustomDrawer = () => {
               key={idx} 
               style={styles.navItem}
               onPress={() => {
-                navigation.navigate(item.screen);
+                if (['Home', 'Community', 'Profile', 'Marketplace'].includes(item.screen)) {
+                  navigation.navigate('Main', { screen: item.screen });
+                } else {
+                  navigation.navigate(item.screen);
+                }
                 closeDrawer();
               }}
               accessible={true}

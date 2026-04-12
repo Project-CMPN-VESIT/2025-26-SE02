@@ -92,9 +92,9 @@ export const HomeScreen = () => {
       end={{ x: 1, y: 1 }}
     >
       <View style={styles.bannerTextContent}>
-        <Text style={styles.bannerGreeting}>{AppTranslations('Welcome')},</Text>
+        <Text style={styles.bannerGreeting}>{AppTranslations('welcome')},</Text>
         <Text style={styles.bannerName}>{ActiveUserProfile.profile?.fullName || 'Sakhi'}!</Text>
-        <Text style={styles.bannerSub}>{AppTranslations('Onboarding 1 Desc')}</Text>
+        <Text style={styles.bannerSub}>{AppTranslations('onboarding1Desc')}</Text>
       </View>
       <Image
         source={require('../../assets/images/profile.png')}
@@ -122,7 +122,7 @@ export const HomeScreen = () => {
 
         <View style={styles.content}>
           <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, DynamicSectionTitle]}>{AppTranslations('Get Started')}</Text>
+            <Text style={[styles.sectionTitle, DynamicSectionTitle]}>{AppTranslations('getStarted')}</Text>
           </View>
 
           <View style={styles.featureGrid}>
@@ -138,7 +138,7 @@ export const HomeScreen = () => {
           </View>
 
           <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, DynamicSectionTitle]}>{AppTranslations('Your Progress')}</Text>
+            <Text style={[styles.sectionTitle, DynamicSectionTitle]}>{AppTranslations('yourProgress')}</Text>
           </View>
 
           <View style={styles.statsRow}>
@@ -147,7 +147,7 @@ export const HomeScreen = () => {
                 <Ionicons name="school-outline" size={24} color={Colors.primary} />
               </View>
               <Text style={[styles.infoValue, DynamicInfoValue]}>{ActiveUserProfile.progress?.skillsLearned || 0}</Text>
-              <Text style={styles.infoLabel}>{AppTranslations('Skills Learned')}</Text>
+              <Text style={styles.infoLabel}>{AppTranslations('skillsLearned')}</Text>
               <ProgressBar progress={0.6} color={Colors.primary} style={styles.miniProgress} />
             </Card>
             <Card style={styles.infographicCard}>
@@ -155,21 +155,21 @@ export const HomeScreen = () => {
                 <Ionicons name="cart-outline" size={24} color={Colors.secondary} />
               </View>
               <Text style={[styles.infoValue, DynamicInfoValue]}>{ActiveUserProfile.progress?.productsListed || 0}</Text>
-              <Text style={styles.infoLabel}>{AppTranslations('Products Listed')}</Text>
+              <Text style={styles.infoLabel}>{AppTranslations('productsListed')}</Text>
               <ProgressBar progress={0.4} color={Colors.secondary} style={styles.miniProgress} />
             </Card>
           </View>
 
           <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, DynamicSectionTitle]}>{AppTranslations('Govt Schemes')}</Text>
+            <Text style={[styles.sectionTitle, DynamicSectionTitle]}>{AppTranslations('govtSchemes')}</Text>
             <TouchableOpacity
-              onPress={() => ScreenNavigation.navigate('Main', { screen: 'Schemes' })}
+              onPress={() => ScreenNavigation.navigate('Schemes')}
               accessible={true}
               accessibilityRole="button"
               accessibilityLabel="View all schemes / सभी योजनाएं देखें"
               accessibilityHint="Opens the full government schemes list / पूरी सरकारी योजनाओं की सूची खोलता है"
             >
-              <Text style={styles.viewAll}>{AppTranslations('View More')}</Text>
+              <Text style={styles.viewAll}>{AppTranslations('viewMore')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -187,7 +187,7 @@ export const HomeScreen = () => {
                     numberOfLines={1}
                   />
                   <Text style={styles.schemeDesc} numberOfLines={2}>
-                    {AppTranslations('Benefits')}: {scheme.benefit_hi}
+                    {AppTranslations('benefits')}: {scheme.benefit_hi}
                   </Text>
                 </View>
               </View>

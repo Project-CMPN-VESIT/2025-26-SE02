@@ -8,11 +8,15 @@ import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { BilingualText } from '../components/BilingualText';
 import { useTranslation } from 'react-i18next';
+import * as ImagePicker from 'expo-image-picker';
+import { useScaledFont } from '../utils/accessibility';
 
 export const AddProductScreen = () => {
   const navigation = useNavigation<any>();
   const { t: AppTranslations } = useTranslation();
+  const scaledFont = useScaledFont();
   const [isLoading, setIsLoading] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   const [form, setForm] = useState({
     nameEn: '',
@@ -21,24 +25,62 @@ export const AddProductScreen = () => {
     description: '',
     category: 'General',
     stock: '',
-    imageUrl: ''
+    imageUrl: '',
+    imagePublicId: ''
   });
+
+  const handlePickImage = async () => {
+    const permResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permResult.granted) {
+      Alert.alert('Permission Required', 'Please grant access to your photo library.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.8,
+    });
+
+    if (!result.canceled && result.assets[0]) {
+      try {
+        setIsUploading(true);
+        const asset = result.assets[0];
+        const formData = new FormData();
+        formData.append('image', {
+          uri: asset.uri,
+          type: 'image/jpeg',
+          name: 'product.jpg',
+        } as any);
+
+        const { data } = await marketplaceService.uploadProductImage(formData);
+        setForm({ ...form, imageUrl: data.imageUrl, imagePublicId: data.imagePublicId });
+        Alert.alert('Success', 'Image uploaded successfully!');
+      } catch (error) {
+        console.error('Image upload error:', error);
+        Alert.alert('Upload Failed', 'Could not upload image. You can still list the product.');
+      } finally {
+        setIsUploading(false);
+      }
+    }
+  };
 
   const handleSubmit = async () => {
     if (!form.nameEn || !form.price || !form.stock) {
-      Alert.alert(AppTranslations('error'), "Please fill in all required fields.");
+      Alert.alert('Missing Information', 'Please fill in product name, price, and stock.');
       return;
     }
 
     try {
       setIsLoading(true);
       await marketplaceService.createProduct(form);
-      Alert.alert(AppTranslations('success'), "Product listed successfully!", [
-        { text: "OK", onPress: () => navigation.goBack() }
+      Alert.alert('Product Listed!', 'Your product is now visible in the marketplace.', [
+        { text: 'OK', onPress: () => navigation.goBack() }
       ]);
     } catch (error) {
        console.error('Create product error:', error);
-       Alert.alert(AppTranslations('error'), "Could not create product. Make sure you are registered as a seller.");
+       Alert.alert('Error', 'Could not create product. Make sure you are registered as a seller.');
     } finally {
       setIsLoading(false);
     }
@@ -50,6 +92,24 @@ export const AddProductScreen = () => {
       
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.formSection}>
+          {/* Image Picker */}
+          <BilingualText textEn="Product Image" textHi="उत्पाद छवि" style={styles.label} />
+          <TouchableOpacity style={styles.imagePickerBtn} onPress={handlePickImage} disabled={isUploading}>
+            {isUploading ? (
+              <View style={styles.imagePlaceholder}>
+                <ActivityIndicator size="large" color={Colors.primary} />
+                <Text style={styles.uploadingText}>Uploading...</Text>
+              </View>
+            ) : form.imageUrl ? (
+              <Image source={{ uri: form.imageUrl }} style={styles.imagePreview} />
+            ) : (
+              <View style={styles.imagePlaceholder}>
+                <Ionicons name="camera-outline" size={48} color={Colors.primary} />
+                <BilingualText textEn="Tap to pick an image" textHi="छवि चुनने के लिए टैप करें" style={styles.placeholderText} />
+              </View>
+            )}
+          </TouchableOpacity>
+
           <BilingualText textEn="Product Name (English) *" textHi="उत्पाद का नाम (English) *" style={styles.label} />
           <TextInput 
             style={styles.input} 
@@ -58,7 +118,7 @@ export const AddProductScreen = () => {
             onChangeText={(t) => setForm({...form, nameEn: t})}
           />
 
-          <BilingualText textEn="Product Name (Hindi) *" textHi="उत्पाद का नाम (हिंदी) *" style={styles.label} />
+          <BilingualText textEn="Product Name (Hindi)" textHi="उत्पाद का नाम (हिंदी)" style={styles.label} />
           <TextInput 
             style={styles.input} 
             placeholder="जैसे हाथ से बनी साड़ी"
@@ -89,32 +149,15 @@ export const AddProductScreen = () => {
             </View>
           </View>
 
-          <BilingualText textEn="Description" textHi="विवरण" style={styles.label} />
+          <BilingualText textEn="Product Description" textHi="उत्पाद विवरण" style={styles.label} />
           <TextInput 
             style={[styles.input, styles.textArea]} 
             multiline
             numberOfLines={4}
-            placeholder="..."
+            placeholder="Describe your product..."
             value={form.description}
             onChangeText={(t) => setForm({...form, description: t})}
           />
-
-          <BilingualText textEn="Image URL" textHi="छवि यूआरएल" style={styles.label} />
-          <TextInput 
-            style={styles.input} 
-            placeholder="https://..."
-            value={form.imageUrl}
-            onChangeText={(t) => setForm({...form, imageUrl: t})}
-          />
-          
-          {form.imageUrl ? (
-            <Image source={{ uri: form.imageUrl }} style={styles.imagePreview} />
-          ) : (
-            <View style={styles.imagePlaceholder}>
-               <Ionicons name="image-outline" size={48} color={Colors.grey} />
-               <BilingualText textEn="No image preview" textHi="छवि पूर्वावलोकन नहीं है" style={styles.placeholderText} />
-            </View>
-          )}
         </View>
 
         <TouchableOpacity 
@@ -137,13 +180,15 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   scrollContent: { padding: Spacing.lg },
   formSection: { backgroundColor: Colors.white, padding: Spacing.md, borderRadius: 12, marginBottom: Spacing.xl },
-  label: { fontSize: 14, fontWeight: 'bold', color: Colors.textSecondary, marginBottom: 8 },
+  label: { fontSize: 14, fontWeight: 'bold', color: Colors.textSecondary, marginBottom: 8, marginTop: 8 },
   input: { borderWidth: 1, borderColor: Colors.lightGrey, borderRadius: 8, padding: 12, fontSize: 16, marginBottom: 16, color: Colors.textPrimary },
   textArea: { height: 100, textAlignVertical: 'top' },
   row: { flexDirection: 'row' },
-  imagePreview: { width: '100%', height: 200, borderRadius: 12, marginVertical: 16 },
-  imagePlaceholder: { width: '100%', height: 200, borderRadius: 12, backgroundColor: Colors.lightGrey, alignItems: 'center', justifyContent: 'center', marginVertical: 16 },
-  placeholderText: { color: Colors.grey, marginTop: 8 },
+  imagePickerBtn: { marginBottom: 16 },
+  imagePreview: { width: '100%', height: 200, borderRadius: 12 },
+  imagePlaceholder: { width: '100%', height: 200, borderRadius: 12, backgroundColor: Colors.lightGrey, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Colors.primary, borderStyle: 'dashed' },
+  placeholderText: { color: Colors.primary, marginTop: 8, fontWeight: 'bold' },
+  uploadingText: { color: Colors.primary, marginTop: 12, fontWeight: 'bold' },
   submitBtn: { backgroundColor: Colors.primary, height: 56, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   disabledBtn: { backgroundColor: Colors.grey },
   submitBtnText: { color: Colors.white, fontSize: 18, fontWeight: 'bold' },

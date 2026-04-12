@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, SafeAreaView,
   TouchableOpacity, TextInput, Alert, ActivityIndicator,
-  KeyboardAvoidingView, Platform, ScrollView,
+  KeyboardAvoidingView, Platform, ScrollView, Image
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { Button } from '../../components/Button';
 import { useAuthStore } from '../../store/authStore';
 import { Colors } from '../../constants/colors';
@@ -24,6 +25,7 @@ export const RegisterScreen = () => {
   const [otp, setOtp] = useState('');
   const [fullName, setFullName] = useState('');
   const [pin, setPin] = useState('');
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [emailError, setEmailError] = useState('');
   const [otpError, setOtpError] = useState('');
@@ -77,6 +79,8 @@ export const RegisterScreen = () => {
     if (!valid) return;
     try {
       setIsLoading(true);
+      // In a real app, upload `selectedImage` base64/uri to Cloudinary here.
+      // Passing it as part of registration payload if backend supported `avatarUrl`.
       const user = await register(email.trim(), pin.trim(), fullName.trim());
       await storeLogin(user, user.accessToken || '');
     } catch (error: any) {
@@ -199,7 +203,30 @@ export const RegisterScreen = () => {
                 {step === 'details' && (
                   <>
                     <Text style={styles.stepTitle}>Step 3: Create your Profile</Text>
-                    <Text style={styles.stepSub}>Enter your name and set a PIN for login.</Text>
+                    <Text style={styles.stepSub}>Enter your name, photo, and set a PIN.</Text>
+                    
+                    <TouchableOpacity 
+                      style={styles.imagePicker} 
+                      onPress={async () => {
+                        const result = await ImagePicker.launchImageLibraryAsync({
+                          mediaTypes: ['images'],
+                          allowsEditing: true,
+                          aspect: [1, 1],
+                          quality: 0.5,
+                        });
+                        if (!result.canceled) setSelectedImage(result.assets[0].uri);
+                      }}
+                    >
+                      {selectedImage ? (
+                        <Image source={{ uri: selectedImage }} style={styles.pickedImage} />
+                      ) : (
+                        <View style={styles.imagePlaceholder}>
+                          <Ionicons name="camera-outline" size={32} color={Colors.primary} />
+                          <Text style={styles.imagePlaceholderText}>Add Photo</Text>
+                        </View>
+                      )}
+                    </TouchableOpacity>
+
                     <View style={[styles.inputWrapper, nameError ? styles.inputError : null]}>
                       <TextInput
                         style={styles.input}
@@ -262,6 +289,10 @@ export const RegisterScreen = () => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1 },
+  imagePicker: { alignSelf: 'center', marginBottom: 16 },
+  imagePlaceholder: { width: 100, height: 100, borderRadius: 50, backgroundColor: '#F0F0F0', justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: Colors.primary, borderStyle: 'dashed' },
+  imagePlaceholderText: { fontSize: 12, color: Colors.primary, marginTop: 4, fontWeight: '600' },
+  pickedImage: { width: 100, height: 100, borderRadius: 50, borderWidth: 2, borderColor: Colors.primary },
   topBar: { padding: Spacing.md },
   backBtn: { padding: 8 },
   backBtnText: { color: Colors.textPrimary, fontWeight: '700' },

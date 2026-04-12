@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput,
-  KeyboardAvoidingView, Platform, Modal, Image, ActivityIndicator
+  KeyboardAvoidingView, Platform, Modal, Image, ActivityIndicator, Share
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Colors } from '../constants/colors';
@@ -82,7 +82,14 @@ export const CommunityScreen = () => {
     try {
       setIsPosting(true);
       const newPost = await createPost(NewPostContent);
-      setPosts(prev => [newPost, ...prev]);
+      // Ensure _count and comments exist for the UI
+      const safePost: Post = {
+        ...newPost,
+        _count: newPost._count || { likes: 0, comments: 0 },
+        comments: newPost.comments || [],
+        user: newPost.user || { id: user?.id || '', profile: { fullName: user?.profile?.fullName || 'You', avatarUrl: null } },
+      };
+      setPosts(prev => [safePost, ...prev]);
       setCreatePostModalVisibility(false);
       setNewPostContent('');
     } catch (error) {
@@ -133,6 +140,16 @@ export const CommunityScreen = () => {
     const authorName = item.user?.profile?.fullName || 'Community Member';
     const avatarUrl = item.user?.profile?.avatarUrl;
 
+    const handleShare = async (post: Post) => {
+      try {
+        await Share.share({
+          message: `Check out this post on Sakhi by ${authorName}:\n\n"${post.content}"\n\nJoin Sakhi to empower women and learn new skills!`,
+        });
+      } catch (error: any) {
+        console.log('Share error', error.message);
+      }
+    };
+
     return (
       <Card style={styles.postCard}>
         <View style={styles.postHeader}>
@@ -158,20 +175,20 @@ export const CommunityScreen = () => {
             accessibilityLabel={isLiked ? 'Unlike post' : 'Like post'}
           >
             <Ionicons name={isLiked ? 'heart' : 'heart-outline'} size={22} color={isLiked ? Colors.accent : Colors.grey} />
-            <Text style={[styles.actionText, isLiked && { color: Colors.accent }]}>{item._count.likes}</Text>
+            <Text style={[styles.actionText, isLiked && { color: Colors.accent }]}>{item._count?.likes ?? 0}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.actionBtn}
             onPress={() => setActiveCommentingPostId(item.id)}
             accessibilityRole="button"
-            accessibilityLabel={`${item._count.comments} comments`}
+            accessibilityLabel={`${item._count?.comments ?? 0} comments`}
           >
             <Ionicons name="chatbubble-outline" size={20} color={Colors.grey} />
-            <Text style={styles.actionText}>{item._count.comments}</Text>
+            <Text style={styles.actionText}>{item._count?.comments ?? 0}</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.actionBtn} accessibilityRole="button" accessibilityLabel="Share post">
+          <TouchableOpacity style={styles.actionBtn} onPress={() => handleShare(item)} accessibilityRole="button" accessibilityLabel="Share post">
             <Ionicons name="share-social-outline" size={18} color={Colors.textSecondary} />
             <Text style={styles.actionText}>{AppTranslations('Share')}</Text>
           </TouchableOpacity>
@@ -179,7 +196,7 @@ export const CommunityScreen = () => {
 
         {item.comments?.length > 0 && (
           <View style={styles.commentsPreview}>
-            {item.comments.slice(0, 2).map((c) => (
+            {item.comments && item.comments.slice(0, 2).map((c) => (
               <View key={c.id} style={styles.miniComment}>
                 <Text style={styles.miniCommentUser}>{c.user?.profile?.fullName || 'User'}: </Text>
                 <Text style={styles.miniCommentBody} numberOfLines={1}>{c.content}</Text>

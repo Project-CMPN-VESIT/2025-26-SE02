@@ -44,6 +44,13 @@
   "overview": "Overview",
   "done": "Done",
   "share": "Share",
+  "Share": "Share",
+  "Check Eligibility": "Check Eligibility",
+  "How To Apply": "How To Apply",
+  "Scheme Details": "Scheme Details",
+  "Description": "Description",
+  "Official Link": "Official Link",
+  "Read More": "Read More",
   "shareStory": "Share Story",
   "comments": "Comments",
   "storyTitleEn": "Your Story (English)",
@@ -85,5 +92,6 @@
   "description": "Description",
   "listProduct": "List Product",
   "success": "Success",
-  "error": "Error"
+  "error": "Error",
+  "marketplace": "Marketplace"
 }

@@ -1,6 +1,8 @@
 import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth.middleware';
 import prisma from '../utils/prisma';
+import { notificationService } from '../services/notification.service';
+
 
 // ─── Pagination helper ────────────────────────────────────────────────────────
 
@@ -58,7 +60,10 @@ export const getCourseById = async (req: Request, res: Response): Promise<void> 
     const course = await prisma.course.findUnique({
       where: { id: req.params.id as string },
       include: {
-        lessons: { orderBy: { order: 'asc' } },
+        lessons: { 
+          orderBy: { order: 'asc' },
+          include: { quiz: true } 
+        },
         _count: { select: { lessons: true } },
       },
     });
@@ -170,6 +175,29 @@ async function markLessonComplete(
       await prisma.certificate.create({
         data: { userId, courseId, courseName: lesson.course.titleEn },
       });
+
+      // Send push notification
+      notificationService.sendNotificationToUser(
+        userId,
+        '🎓 Certificate Earned!',
+        `Congratulations! You completed "${lesson.course.titleEn}" and earned a certificate.`,
+        { type: 'certificate', courseId }
+      ).catch((e: any) => console.error('Push notification error:', e));
+      
+      // Send Email in background
+      try {
+        const user = await prisma.user.findUnique({
+          where: { id: userId },
+          include: { profile: true }
+        });
+        if (user?.email) {
+          const { sendCertificateEmail } = require('../utils/mailer');
+          sendCertificateEmail(user.email, user.profile?.fullName || 'Sakhi User', lesson.course.titleEn)
+            .catch((e: any) => console.error('Delayed email error:', e));
+        }
+      } catch (e) {
+        console.error('Failed to trigger certificate email:', e);
+      }
     }
   }
 

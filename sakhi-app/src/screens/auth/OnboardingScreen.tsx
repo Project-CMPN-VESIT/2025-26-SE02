@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Image, Dimensions, TouchableOpacity, SafeAreaView, StatusBar } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, Image, Dimensions, TouchableOpacity, SafeAreaView, StatusBar, BackHandler } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Colors } from '../../constants/colors';
 import { Spacing, Typography } from '../../constants/typography';
@@ -13,23 +13,29 @@ const { width } = Dimensions.get('window');
 const slides = [
   {
     id: '1',
-    titleKey: 'onboarding1Title',
-    descKey: 'onboarding1Desc',
-    image: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?q=80&w=800',
+    title: 'Empower Yourself',
+    titleHi: 'खुद को सशक्त बनाएं',
+    desc: 'Learn new skills, start a business, and become financially independent.',
+    descHi: 'नए कौशल सीखें, व्यवसाय शुरू करें, और आर्थिक रूप से स्वतंत्र बनें।',
+    image: require('../../../assets/images/ob_empower.png'),
     gradient: ['#FF6F61', '#FEAC5E'], 
   },
   {
     id: '2',
-    titleKey: 'onboarding2Title',
-    descKey: 'onboarding2Desc',
-    image: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=800',
+    title: 'Learn & Grow',
+    titleHi: 'सीखें और बढ़ें',
+    desc: 'Access free courses on crafts, digital skills, and more from your phone.',
+    descHi: 'अपने फोन से शिल्प, डिजिटल कौशल और बहुत कुछ पर मुफ्त कोर्स प्राप्त करें।',
+    image: require('../../../assets/images/ob_learning.png'),
     gradient: ['#4ECDC4', '#556270'],
   },
   {
     id: '3',
-    titleKey: 'community',
-    descKey: 'onboarding2Desc',
-    image: 'https://images.unsplash.com/photo-1531206715517-5c0ba140b2b8?q=80&w=800',
+    title: 'Join the Community',
+    titleHi: 'समुदाय से जुड़ें',
+    desc: 'Connect with thousands of women, share experiences, and support each other.',
+    descHi: 'हज़ारों महिलाओं से जुड़ें, अनुभव साझा करें, और एक-दूसरे का समर्थन करें।',
+    image: require('../../../assets/images/ob_community.png'),
     gradient: ['#6A11CB', '#2575FC'],
   },
 ];
@@ -39,6 +45,23 @@ export const OnboardingScreen = () => {
   const { t: AppTranslations, i18n } = useTranslation();
   const navigation = useNavigation<any>();
   const ActiveLanguageCode = i18n.language;
+
+  useEffect(() => {
+    const backAction = () => {
+      if (ActiveSlideIndex > 0) {
+        setActiveSlideIndex(ActiveSlideIndex - 1);
+        return true;
+      }
+      return false;
+    };
+
+    const backHandler = BackHandler.addEventListener(
+      'hardwareBackPress',
+      backAction
+    );
+
+    return () => backHandler.remove();
+  }, [ActiveSlideIndex]);
 
   const SwitchLanguageAction = () => {
     const nextLang = ActiveLanguageCode === 'hi' ? 'en' : 'hi';
@@ -57,6 +80,12 @@ export const OnboardingScreen = () => {
     navigation.navigate('Auth');
   };
 
+  const GoBackAction = () => {
+    if (ActiveSlideIndex > 0) {
+      setActiveSlideIndex(ActiveSlideIndex - 1);
+    }
+  };
+
   const slide = slides[ActiveSlideIndex];
 
   return (
@@ -66,7 +95,7 @@ export const OnboardingScreen = () => {
       {/* Background Image with Gradient Overlay */}
       <View style={styles.imageWrapper}>
         <Image 
-          source={{ uri: slide.image }} 
+          source={typeof slide.image === 'string' ? { uri: slide.image } : slide.image} 
           style={styles.backgroundImage} 
           resizeMode="cover"
         />
@@ -78,12 +107,23 @@ export const OnboardingScreen = () => {
       
       <SafeAreaView style={styles.safeArea}>
         {/* Top Header Buttons */}
-        <View style={styles.topBar}>
-          <TouchableOpacity style={styles.langToggle} onPress={SwitchLanguageAction}>
-            <Text style={styles.langToggleText}>
-              {ActiveLanguageCode === 'hi' ? 'English' : 'हिंदी'}
-            </Text>
-          </TouchableOpacity>
+        <View style={[styles.topBar, { justifyContent: 'space-between' }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {ActiveSlideIndex > 0 && (
+              <TouchableOpacity 
+                style={{ marginRight: Spacing.md }} 
+                onPress={GoBackAction}
+                hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
+              >
+                <Ionicons name="arrow-back" size={28} color={Colors.white} />
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity style={styles.langToggle} onPress={SwitchLanguageAction}>
+              <Text style={styles.langToggleText}>
+                {ActiveLanguageCode === 'hi' ? 'English' : 'हिंदी'}
+              </Text>
+            </TouchableOpacity>
+          </View>
           <TouchableOpacity style={styles.skipButton} onPress={SkipOnboardingAction}>
             <Text style={styles.skipText}>{AppTranslations('skip')}</Text>
           </TouchableOpacity>
@@ -95,10 +135,10 @@ export const OnboardingScreen = () => {
         <View style={styles.textContainer}>
           <View style={styles.glassCard}>
             <Text style={styles.title}>
-              {AppTranslations(slide.titleKey as any)}
+              {ActiveLanguageCode === 'hi' ? slide.titleHi : slide.title}
             </Text>
             <Text style={styles.description}>
-              {AppTranslations(slide.descKey as any)}
+              {ActiveLanguageCode === 'hi' ? slide.descHi : slide.desc}
             </Text>
           </View>
         </View>
@@ -127,7 +167,7 @@ export const OnboardingScreen = () => {
                 style={styles.gradientBtn}
              >
                 <Text style={styles.btnText}>
-                  {ActiveSlideIndex === slides.length - 1 ? AppTranslations('getStarted') : AppTranslations('continue')}
+                   {ActiveSlideIndex === slides.length - 1 ? AppTranslations('getStarted') : AppTranslations('continue')}
                 </Text>
                 <Ionicons name="arrow-forward" size={20} color={Colors.white} style={{ marginLeft: 8 }} />
              </LinearGradient>

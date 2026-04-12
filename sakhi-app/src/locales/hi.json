@@ -44,6 +44,13 @@
   "overview": "अवलोकन",
   "done": "पूर्ण",
   "share": "साझा करें",
+  "Share": "साझा करें",
+  "Check Eligibility": "पात्रता जांचें",
+  "How To Apply": "कैसे आवेदन करें",
+  "Scheme Details": "योजना विवरण",
+  "Description": "विवरण",
+  "Official Link": "आधिकारिक लिंक",
+  "Read More": "और पढ़ें",
   "shareStory": "कहानी साझा करें",
   "comments": "कमेंट",
   "storyTitleEn": "आपकी कहानी (English)",
@@ -85,5 +92,6 @@
   "description": "विवरण",
   "listProduct": "उत्पाद सूचीबद्ध करें",
   "success": "सफल",
-  "error": "त्रुटि"
+  "error": "त्रुटि",
+  "marketplace": "बाज़ार"
 }

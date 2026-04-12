@@ -10,6 +10,7 @@ import { OnboardingScreen } from '../screens/auth/OnboardingScreen';
 import { SkillsCategoriesScreen } from '../screens/SkillsCategoriesScreen';
 import { HealthScreen } from '../screens/HealthScreen';
 import { BusinessScreen } from '../screens/BusinessScreen';
+import { SchemesScreen } from '../screens/SchemesScreen';
 import { CustomDrawer } from '../components/CustomDrawer';
 import { LanguageSelectionScreen } from '../screens/LanguageSelectionScreen';
 import { BusinessInsightsScreen } from '../screens/BusinessInsightsScreen';
@@ -19,6 +20,7 @@ import { ProfileScreen } from '../screens/ProfileScreen';
 import { AddProductScreen } from '../screens/AddProductScreen';
 import { OrdersScreen } from '../screens/OrdersScreen';
 import { MarketplaceScreen } from '../screens/MarketplaceScreen';
+import { CertificateViewScreen } from '../screens/CertificateViewScreen';
 
 import { useNetInfo } from '@react-native-community/netinfo';
 import { Colors } from '../constants/colors';
@@ -51,12 +53,14 @@ export const RootNavigator = () => {
               <Stack.Screen name="Skills" component={SkillsCategoriesScreen} />
               <Stack.Screen name="Health" component={HealthScreen} />
               <Stack.Screen name="Business" component={BusinessScreen} />
+              <Stack.Screen name="Schemes" component={SchemesScreen} />
               <Stack.Screen name="BusinessInsights" component={BusinessInsightsScreen} />
               <Stack.Screen name="LessonPlayer" component={LessonPlayerScreen} />
               <Stack.Screen name="BecomeSeller" component={BecomeSellerScreen} />
               <Stack.Screen name="Orders" component={OrdersScreen} />
               <Stack.Screen name="AddProduct" component={AddProductScreen} />
               <Stack.Screen name="MarketplaceBrowse" component={MarketplaceScreen} />
+              <Stack.Screen name="CertificateView" component={CertificateViewScreen} />
             </>
           )}
         </Stack.Navigator>

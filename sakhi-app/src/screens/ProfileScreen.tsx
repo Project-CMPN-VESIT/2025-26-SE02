@@ -181,6 +181,14 @@ export const ProfileScreen = () => {
             <View>
               <TouchableOpacity
                 style={styles.settingsItem}
+                onPress={() => navigation.navigate('CertificateView')}
+              >
+                <Ionicons name="ribbon-outline" size={22} color={Colors.primary} />
+                <BilingualText textEn="My Certificates" textHi="मेरे प्रमाणपत्र" style={styles.settingsText} />
+                <Ionicons name="chevron-forward" size={18} color={Colors.grey} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.settingsItem}
                 onPress={() => {
                   const newLang = i18n.language === 'en' ? 'hi' : 'en';
                   i18n.changeLanguage(newLang);

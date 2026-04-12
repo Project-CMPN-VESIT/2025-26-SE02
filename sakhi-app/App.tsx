@@ -4,26 +4,34 @@ import { StatusBar } from 'expo-status-bar';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { initLanguage } from './src/i18n';
 import { useAuthStore } from './src/store/authStore';
+import Toast from 'react-native-toast-message';
+import { setupNotificationHandler, registerForPushNotificationsAsync } from './src/utils/notifications';
 
 export default function App() {
-  const setLoading = useAuthStore((state) => state.setLoading);
+  const initialize = useAuthStore((state) => state.initialize);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   useEffect(() => {
     const prepare = async () => {
-      setLoading(true);
       await initLanguage();
-      // Simulate checking for stored token
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      setLoading(false);
+      await initialize();
     };
 
     prepare();
+    setupNotificationHandler();
   }, []);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      registerForPushNotificationsAsync();
+    }
+  }, [isAuthenticated]);
 
   return (
     <SafeAreaProvider>
       <StatusBar style="auto" />
       <RootNavigator />
+      <Toast />
     </SafeAreaProvider>
   );
 }

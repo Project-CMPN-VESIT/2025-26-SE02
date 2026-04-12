@@ -45,3 +45,21 @@ export const getCategories = async () => {
     throw e;
   }
 };
+
+export const submitQuiz = async (courseId: string, data: { lessonId: string, answers: string[] }) => {
+  return api.post(`/skills/courses/${courseId}/quiz`, data);
+};
+
+export const getMyCertificates = async () => {
+  const response = await api.get('/skills/certificates/me');
+  return response.data;
+};
+
+export const skillsService = {
+  getCourses,
+  getCourseById,
+  enrollCourse,
+  getCategories,
+  submitQuiz,
+  getMyCertificates
+};

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Modal, Image, TouchableOpacity, ScrollView, ActivityIndicator, Alert, Platform } from 'react-native';
+import RazorpayCheckout from 'react-native-razorpay';
+import { toastService } from '../utils/toast';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
@@ -27,36 +29,52 @@ export const ProductDetailsModal: React.FC<Props> = ({ visible, product, onClose
     try {
       setIsProcessing(true);
       
-      // 1. Create Backend Order
-      const orderRes = await marketplaceService.createOrder({
-        totalAmount: product.price * quantity,
-        items: [{
-          productId: product.id,
-          quantity,
-          price: product.price
-        }]
-      });
+      const items = [{
+        productId: product.id,
+        quantity,
+        price: product.price
+      }];
 
-      const orderId = orderRes.data.id;
-
-      // 2. Create Razorpay Payment Order
-      const rzpRes = await marketplaceService.createPaymentOrder(product.price * quantity, orderId);
+      // Create Razorpay Payment Order (backend will create the PENDING DB Order)
+      const rzpRes = await marketplaceService.createPaymentOrder(product.price * quantity, items);
       const { razorpayOrderId, amount, currency, key } = rzpRes.data;
 
-      // 3. Trigger Razorpay Checkout (Simulated for this demo, usually involves a native module)
-      // In a real production app, we use 'react-native-razorpay'
-      Alert.alert(
-        "Payment Process",
-        `Simulating payment of ₹${product.price * quantity} for order ${razorpayOrderId}`,
-        [
-          { text: "Cancel", style: "cancel", onPress: () => setIsProcessing(false) },
-          { text: "Simulate Success", onPress: () => verifyAndConfirm(razorpayOrderId, "pay_simulated_123", "sig_simulated_456") }
-        ]
-      );
+      // 3. Trigger Razorpay Checkout directly using the actual credentials
+      if (razorpayOrderId.startsWith('sim_')) {
+        // Fallback backward compat if keys aren't actually present but user runs this anyway
+        Alert.alert(
+          "Payment Process (Mock)",
+          `Simulating payment of ₹${product.price * quantity} for order ${razorpayOrderId}`,
+          [
+            { text: "Cancel", style: "cancel", onPress: () => setIsProcessing(false) },
+            { text: "Simulate Success", onPress: () => verifyAndConfirm(razorpayOrderId, "pay_simulated_123", "sig_simulated_456") }
+          ]
+        );
+        return;
+      }
+
+      const options = {
+        description: `Buying ${quantity}x ${product.nameEn}`,
+        image: 'https://images.unsplash.com/photo-1590874103328-eac38a683ce7',
+        currency,
+        key,
+        amount,
+        name: 'Sakhi Marketplace',
+        order_id: razorpayOrderId,
+        theme: { color: Colors.primary }
+      };
+
+      try {
+        const data = await RazorpayCheckout.open(options);
+        await verifyAndConfirm(data.razorpay_order_id, data.razorpay_payment_id, data.razorpay_signature);
+      } catch (error: any) {
+        toastService.error('Payment Cancelled', error.code || 'Transaction was cancelled');
+        setIsProcessing(false);
+      }
 
     } catch (error) {
       console.error('Buy error:', error);
-      Alert.alert("Purchase Failed", "Could not initiate transaction. Please try again.");
+      toastService.error('Purchase Failed', 'Could not initiate transaction. Please try again.');
       setIsProcessing(false);
     }
   };
@@ -69,11 +87,11 @@ export const ProductDetailsModal: React.FC<Props> = ({ visible, product, onClose
         razorpay_signature: rzp_signature
       });
       
-      Alert.alert("Success!", "Your order has been placed successfully.");
+      toastService.success('📦 Order Confirmed!', 'Your order has been placed successfully.');
       onSuccess();
       onClose();
     } catch (error) {
-      Alert.alert("Verification Error", "Payment success could not be verified.");
+      toastService.error('Verification Error', 'Payment success could not be verified.');
     } finally {
       setIsProcessing(false);
     }

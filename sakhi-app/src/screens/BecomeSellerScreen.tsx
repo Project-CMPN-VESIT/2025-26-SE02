@@ -7,6 +7,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useScaledFont } from '../utils/accessibility';
 import { BilingualText } from '../components/BilingualText';
 import { marketplaceService } from '../services/marketplace.service';
+import { useAuthStore } from '../store/authStore';
 
 const CATEGORIES = [
   { id: 'tailoring', en: 'Tailoring', hi: 'सिलाई' },
@@ -20,6 +21,7 @@ export const BecomeSellerScreen = () => {
   const scaledFont = useScaledFont();
   const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const navigation = useNavigation<any>();
+  const updateUserRole = useAuthStore((s) => s.updateUserRole);
 
   const [BusinessName, setBusinessName] = useState('');
   const [Description, setDescription] = useState('');
@@ -39,6 +41,9 @@ export const BecomeSellerScreen = () => {
         description: Description,
         category: SelectedCategory
       });
+
+      // Persist the SELLER role locally so the business tab unlocks immediately
+      await updateUserRole('SELLER');
 
       Alert.alert('Success', 'Your business account is now active!');
       navigation.navigate('Business'); // Go to management screen
