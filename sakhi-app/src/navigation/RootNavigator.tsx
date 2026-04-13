@@ -25,7 +25,7 @@ import { AdminDashboardScreen } from '../screens/AdminDashboardScreen';
 import { AdminAddCategoryScreen } from '../screens/AdminAddCategoryScreen';
 import { AdminAddCourseScreen } from '../screens/AdminAddCourseScreen';
 import { AdminAddHealthCategoryScreen } from '../screens/AdminAddHealthCategoryScreen';
-import { AdminAddLessonScreen, AdminAddHealthArticleScreen, AdminAddSchemeScreen, AdminManageUsersScreen } from '../screens/AdminScreens';
+import { AdminAddLessonScreen, AdminAddHealthArticleScreen, AdminAddSchemeScreen, AdminManageUsersScreen, AdminSellerApprovalsScreen } from '../screens/AdminScreens';
 import { AdminManageContentScreen } from '../screens/AdminManageContentScreen';
 
 import { useNetInfo } from '@react-native-community/netinfo';
@@ -76,6 +76,7 @@ export const RootNavigator = () => {
               <Stack.Screen name="AdminAddHealthArticle" component={AdminAddHealthArticleScreen} />
               <Stack.Screen name="AdminAddScheme" component={AdminAddSchemeScreen} />
               <Stack.Screen name="AdminManageUsers" component={AdminManageUsersScreen} />
+              <Stack.Screen name="AdminSellerApprovals" component={AdminSellerApprovalsScreen} />
             </>
           )}
         </Stack.Navigator>

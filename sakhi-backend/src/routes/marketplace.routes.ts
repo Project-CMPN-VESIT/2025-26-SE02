@@ -4,6 +4,7 @@ import {
   getProductById,
   createProduct,
   becomeSeller,
+  getMySellerProfile,
   updateProduct,
   deleteProduct,
   getMyProducts,
@@ -23,6 +24,7 @@ const router = Router();
 
 // Seller onboarding
 router.post('/seller', protect, becomeSeller);
+router.get('/seller/me', protect, getMySellerProfile);
 
 // Analytics (must be before /products/:id)
 router.get('/analytics', protect, getSellerAnalytics);

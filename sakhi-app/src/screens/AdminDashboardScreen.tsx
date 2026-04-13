@@ -75,6 +75,14 @@ const ADMIN_TILES: AdminTile[] = [
     color: '#EC4899',
     screen: 'AdminManageUsers',
   },
+  {
+    id: 'seller_approvals',
+    title: 'Seller Approvals',
+    subtitle: 'Review business apps',
+    icon: 'briefcase-outline',
+    color: '#8B5CF6',
+    screen: 'AdminSellerApprovals',
+  },
 ];
 
 export const AdminDashboardScreen = () => {
@@ -105,11 +113,16 @@ export const AdminDashboardScreen = () => {
         style={styles.header}
       >
         <View style={styles.headerContent}>
-          <View>
-            <Text style={styles.headerTitle}>Admin Dashboard</Text>
-            <Text style={styles.headerSubtitle}>
-              {user?.email || 'Administrator'}
-            </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <TouchableOpacity onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main')} style={{ marginRight: 12 }}>
+              <Ionicons name="arrow-back" size={24} color={Colors.white} />
+            </TouchableOpacity>
+            <View>
+              <Text style={styles.headerTitle}>Admin Dashboard</Text>
+              <Text style={styles.headerSubtitle}>
+                {user?.email || 'Administrator'}
+              </Text>
+            </View>
           </View>
           <TouchableOpacity
             onPress={() => setShowAccountModal(true)}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
@@ -8,6 +8,7 @@ import { useScaledFont } from '../utils/accessibility';
 import { BilingualText } from '../components/BilingualText';
 import { marketplaceService } from '../services/marketplace.service';
 import { useAuthStore } from '../store/authStore';
+import { Ionicons } from '@expo/vector-icons';
 
 const CATEGORIES = [
   { id: 'tailoring', en: 'Tailoring', hi: 'सिलाई' },
@@ -27,6 +28,31 @@ export const BecomeSellerScreen = () => {
   const [Description, setDescription] = useState('');
   const [SelectedCategory, setSelectedCategory] = useState('');
   const [IsSubmitting, setIsSubmitting] = useState(false);
+  const [Status, setStatus] = useState<'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'LOADING'>('LOADING');
+
+  useEffect(() => {
+    checkStatus();
+  }, []);
+
+  const checkStatus = async () => {
+    try {
+      const response = await marketplaceService.getMySellerProfile();
+      if (response.data) {
+        setStatus(response.data.status);
+        if (response.data.status === 'REJECTED') {
+          setBusinessName(response.data.businessName || '');
+          setDescription(response.data.description || '');
+          setSelectedCategory(response.data.category || '');
+        }
+      }
+    } catch (error: any) {
+      if (error.response?.status === 404) {
+        setStatus('NONE');
+      } else {
+        setStatus('NONE');
+      }
+    }
+  };
 
   const HandleSubmit = async () => {
     if (!BusinessName || !Description || !SelectedCategory) {
@@ -42,11 +68,8 @@ export const BecomeSellerScreen = () => {
         category: SelectedCategory
       });
 
-      // Persist the SELLER role locally so the business tab unlocks immediately
-      await updateUserRole('SELLER');
-
-      Alert.alert('Success', 'Your business account is now active!');
-      navigation.navigate('Business'); // Go to management screen
+      Alert.alert('Success', 'Your application is now under review by our Admin team.');
+      setStatus('PENDING');
     } catch (error: any) {
       console.error(error);
       Alert.alert('Error', error.response?.data?.error || 'Something went wrong');
@@ -55,11 +78,66 @@ export const BecomeSellerScreen = () => {
     }
   };
 
+  if (Status === 'LOADING') {
+    return (
+      <View style={styles.container}>
+        <CustomHeader EnglishTitle="Start Business" HindiTitle="व्यवसाय शुरू करें" ShowBackButton />
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color={Colors.primary} />
+        </View>
+      </View>
+    );
+  }
+
+  if (Status === 'PENDING') {
+    return (
+      <View style={styles.container}>
+        <CustomHeader EnglishTitle="Application Status" HindiTitle="आवेदन स्थिति" ShowBackButton />
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.xl }}>
+          <Ionicons name="time-outline" size={80} color={Colors.primary} style={{ marginBottom: 20 }} />
+          <BilingualText
+            textEn="Under Review"
+            textHi="समीक्षा के अधीन"
+            style={[styles.label, { textAlign: 'center' }]}
+          />
+          <Text style={{ textAlign: 'center', color: Colors.textSecondary, marginTop: 10, fontSize: 16 }}>
+            Your business application has been submitted and is currently being reviewed by our Admin team. You will be notified once approved.
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (Status === 'APPROVED') {
+    return (
+      <View style={styles.container}>
+        <CustomHeader EnglishTitle="Application Status" HindiTitle="आवेदन स्थिति" ShowBackButton />
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.xl }}>
+          <Ionicons name="checkmark-circle" size={80} color={Colors.success} style={{ marginBottom: 20 }} />
+          <BilingualText
+            textEn="Application Approved"
+            textHi="आवेदन स्वीकृत"
+            style={[styles.label, { textAlign: 'center' }]}
+          />
+          <Text style={{ textAlign: 'center', color: Colors.textSecondary, marginTop: 10, fontSize: 16 }}>
+            Your business is active! You can now access your seller dashboard from the home screen.
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <CustomHeader EnglishTitle="Start Business" HindiTitle="व्यवसाय शुरू करें" ShowBackButton />
       
       <ScrollView contentContainerStyle={styles.scrollContent}>
+        {Status === 'REJECTED' && (
+          <View style={{ backgroundColor: '#FEE2E2', padding: 16, borderRadius: 12, marginBottom: 20 }}>
+            <Text style={{ color: Colors.error, fontWeight: 'bold' }}>Your previous application was rejected. Please review your details and apply again.</Text>
+          </View>
+        )}
+
         <BilingualText
           textEn="Tell us about your business"
           textHi="हमें अपने व्यवसाय के बारे में बताएं"

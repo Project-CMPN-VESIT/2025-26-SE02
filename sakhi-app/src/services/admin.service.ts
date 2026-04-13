@@ -141,3 +141,20 @@ export const adminUpdateUserRole = async (id: string, role: string) => {
   const response = await api.patch(`/admin/users/${id}/role`, { role });
   return response.data;
 };
+
+// ─── Seller Approvals ────────────────────────────────────────────────────────
+
+export const adminGetPendingSellers = async () => {
+  const response = await api.get('/admin/seller-applications');
+  return response.data;
+};
+
+export const adminApproveSeller = async (id: string) => {
+  const response = await api.patch(`/admin/seller-applications/${id}/approve`);
+  return response.data;
+};
+
+export const adminRejectSeller = async (id: string) => {
+  const response = await api.patch(`/admin/seller-applications/${id}/reject`);
+  return response.data;
+};

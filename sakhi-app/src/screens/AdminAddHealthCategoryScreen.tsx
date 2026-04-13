@@ -34,13 +34,13 @@ export const AdminAddHealthCategoryScreen = () => {
       if (editItem) {
         await adminUpdateHealthCategory(editItem.id, data);
         Alert.alert('Success! ✅', `Health Category "${nameEn}" updated.`, [
-          { text: 'OK', onPress: () => navigation.goBack() },
+          { text: 'OK', onPress: () => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main') },
         ]);
       } else {
         await adminCreateHealthCategory(data);
         Alert.alert('Success! ✅', `Health Category "${nameEn}" created.`, [
           { text: 'Add Another', onPress: () => { setNameEn(''); setNameHi(''); setImageUrl(''); } },
-          { text: 'Go Back', onPress: () => navigation.goBack() },
+          { text: 'Go Back', onPress: () => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main') },
         ]);
       }
     } catch (error: any) {
@@ -53,7 +53,7 @@ export const AdminAddHealthCategoryScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+        <TouchableOpacity onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main')} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{editItem ? 'Edit Health Category' : 'Add Health Category'}</Text>
