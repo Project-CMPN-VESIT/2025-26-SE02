@@ -296,6 +296,28 @@ export const getMyOrders = async (req: AuthRequest, res: Response): Promise<void
   }
 };
 
+export const getSellerOrders = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+    const seller = await prisma.marketplaceSeller.findUnique({ where: { userId } });
+    if (!seller) { res.json([]); return; }
+
+    const orderItems = await prisma.orderItem.findMany({
+      where: { product: { sellerId: seller.id } },
+      include: {
+        order: { include: { user: { include: { profile: true } } } },
+        product: true
+      },
+      orderBy: { order: { createdAt: 'desc' } }
+    });
+    res.json(orderItems);
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 export const updateOrderStatus = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;

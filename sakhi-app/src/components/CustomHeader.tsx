@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Platform, Modal, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { Colors } from '../constants/colors';
@@ -8,6 +8,9 @@ import { useUIStore } from '../store/uiStore';
 import { BilingualText } from './BilingualText';
 import { useAccessibilityStore } from '../store/accessibilityStore';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MOCK_ORDERS } from '../data/mockData';
+
+import { marketplaceService } from '../services/marketplace.service';
 
 interface CustomHeaderProps {
   EnglishTitle: string;
@@ -15,17 +18,52 @@ interface CustomHeaderProps {
   ShowBackButton?: boolean;
 }
 
-export const CustomHeader = ({ EnglishTitle, HindiTitle, ShowBackButton = false }: CustomHeaderProps) => {
+export const CustomHeader = ({ EnglishTitle, HindiTitle, ShowBackButton }: CustomHeaderProps) => {
   const appNavigation = useNavigation();
+  const canGoBack = appNavigation.canGoBack();
+  const shouldShowBack = ShowBackButton !== undefined ? ShowBackButton : canGoBack;
+
   const { toggleDrawer } = useUIStore();
-  const { fontScale: appFontScale, toggleMagnifier } = useAccessibilityStore();
   const insets = useSafeAreaInsets();
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [loadingNotifs, setLoadingNotifs] = useState(false);
+
+  React.useEffect(() => {
+    if (showNotifications) {
+      setLoadingNotifs(true);
+      Promise.all([
+        marketplaceService.getMyOrders().catch(() => ({ data: [] })),
+        marketplaceService.getSellerOrders().catch(() => ({ data: [] }))
+      ])
+        .then(([myRes, sellerRes]) => {
+          const myOrders = myRes.data.map((o: any) => ({
+            id: o.id,
+            is_seller: false,
+            status: o.status,
+            product: o.items[0]?.product?.nameEn || 'Products',
+            date: o.createdAt
+          }));
+          const sellerOrders = sellerRes.data.map((item: any) => ({
+             id: 'seller-' + item.id,
+             is_seller: true,
+             status: item.order?.status || 'PAID',
+             product: item.product?.nameEn || 'A Product',
+             buyer: item.order?.user?.profile?.fullName || 'Someone',
+             date: item.order?.createdAt || new Date().toISOString()
+          }));
+          const allNotifs = [...myOrders, ...sellerOrders].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+          setNotifications(allNotifs);
+        })
+        .finally(() => setLoadingNotifs(false));
+    }
+  }, [showNotifications]);
 
   return (
     <View style={[styles.safeArea, { paddingTop: insets.top }]}>
       <View style={styles.appBarContainer}>
         <View style={styles.leftButtonGroup}>
-          {ShowBackButton ? (
+          {shouldShowBack ? (
             <TouchableOpacity
               style={styles.iconButton}
               onPress={() => appNavigation.goBack()}
@@ -62,21 +100,7 @@ export const CustomHeader = ({ EnglishTitle, HindiTitle, ShowBackButton = false 
         <View style={styles.rightButtonGroup}>
           <TouchableOpacity
             style={styles.iconButton}
-            onPress={toggleMagnifier}
-            accessible={true}
-            accessibilityRole="button"
-            accessibilityLabel={appFontScale > 1 ? 'Decrease font size / फौंट आकार घटाएं' : 'Increase font size / फौंट आकार बढ़ाएं'}
-            accessibilityHint="Toggles text magnification / पाठ विवर्धन टॉगल करता है"
-          >
-            <Ionicons 
-              name={appFontScale > 1 ? "search" : "search-outline"} 
-              size={24} 
-              color={appFontScale > 1 ? Colors.primary : Colors.textPrimary} 
-            />
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.iconButton}
-            onPress={() => {}}
+            onPress={() => setShowNotifications(true)}
             accessible={true}
             accessibilityRole="button"
             accessibilityLabel="Notifications / सूचनाएं"
@@ -86,6 +110,46 @@ export const CustomHeader = ({ EnglishTitle, HindiTitle, ShowBackButton = false 
           </TouchableOpacity>
         </View>
       </View>
+
+      <Modal visible={showNotifications} transparent={true} animationType="fade" onRequestClose={() => setShowNotifications(false)}>
+        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPressOut={() => setShowNotifications(false)}>
+          <View style={styles.notificationsContainer} onStartShouldSetResponder={() => true}>
+            <View style={styles.notificationsHeader}>
+              <Text style={styles.notificationsTitle}>Notifications</Text>
+              <TouchableOpacity onPress={() => setShowNotifications(false)}>
+                <Ionicons name="close" size={24} color={Colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={styles.notificationsList} showsVerticalScrollIndicator={false}>
+              {loadingNotifs ? (
+                 <Text style={{ textAlign: 'center', marginVertical: 20 }}>Loading...</Text>
+              ) : notifications.length === 0 ? (
+                 <Text style={{ textAlign: 'center', marginVertical: 20, color: Colors.textSecondary }}>No new notifications</Text>
+              ) : (
+                notifications.map(order => (
+                  <View key={order.id} style={styles.notificationCard}>
+                    <View style={[styles.notificationIcon, { backgroundColor: order.is_seller ? Colors.success + '20' : Colors.primary + '20' }]}>
+                      <Ionicons name={order.is_seller ? "cash-outline" : "cube-outline"} size={20} color={order.is_seller ? Colors.success : Colors.primary} />
+                    </View>
+                    <View style={styles.notificationContent}>
+                      {!order.is_seller ? (
+                        <Text style={styles.notificationText}>
+                          <Text style={{fontWeight: 'bold'}}>Order Placed</Text> - {order.status === 'PROCESSING' ? 'Packing' : order.status} for <Text style={{fontWeight: '500'}}>{order.product}</Text>.
+                        </Text>
+                      ) : (
+                        <Text style={styles.notificationText}>
+                          <Text style={{fontWeight: 'bold'}}>{order.buyer || 'Someone'}</Text> has bought <Text style={{fontWeight: 'bold'}}>{order.product}</Text>, payed thru Razorpay.
+                        </Text>
+                      )}
+                      <Text style={styles.notificationTime}>{new Date(order.date).toLocaleDateString()}</Text>
+                    </View>
+                  </View>
+                ))
+              )}
+            </ScrollView>
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </View>
   );
 };
@@ -136,5 +200,69 @@ const styles = StyleSheet.create({
     fontWeight: Typography.fontWeightBold,
     color: Colors.textPrimary,
     textAlign: 'center',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'flex-start',
+    alignItems: 'flex-end',
+  },
+  notificationsContainer: {
+    width: '85%',
+    maxWidth: 350,
+    maxHeight: '70%',
+    backgroundColor: Colors.white,
+    borderRadius: 16,
+    marginTop: 60,
+    marginRight: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    elevation: 8,
+    overflow: 'hidden',
+  },
+  notificationsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+    backgroundColor: '#F9F9F9',
+  },
+  notificationsTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  notificationsList: {
+    padding: 16,
+  },
+  notificationCard: {
+    flexDirection: 'row',
+    marginBottom: 16,
+    alignItems: 'flex-start',
+  },
+  notificationIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  notificationContent: {
+    flex: 1,
+  },
+  notificationText: {
+    fontSize: 14,
+    color: Colors.textPrimary,
+    lineHeight: 20,
+  },
+  notificationTime: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    marginTop: 4,
   },
 });

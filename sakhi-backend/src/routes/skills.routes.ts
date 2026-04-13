@@ -17,11 +17,11 @@ const router = Router();
 router.get('/certificates/me', protect, getMyCertificates);
 
 // Categories
-router.get('/categories', getCategories);
+router.get('/categories', protect, getCategories);
 
 // Courses
-router.get('/courses', getCourses);
-router.get('/courses/:id', getCourseById);
+router.get('/courses', protect, getCourses);
+router.get('/courses/:id', protect, getCourseById);
 router.post('/courses/:id/enroll', protect, enrollCourse);
 router.post('/courses/:id/quiz', protect, submitQuiz);
 

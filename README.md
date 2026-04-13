@@ -23,13 +23,14 @@
 
 ## ✨ Features
 
-- **🎓 Skills Learning**: Access a wide range of educational modules with video lessons, categories, and progress tracking.
+- **🎓 Course-Based Learning**: Comprehensive educational modules with video lessons, categories, and progress tracking.
 - **💼 Marketplace & Insights**: Manage your business, list products, and gain valuable sales insights and analytics.
 - **🤝 Community Hub**: Connect with other women, participate in discussion forums, and share experiences.
 - **🏥 Health & Wellness**: Curated resources and information specifically for women's health.
 - **📋 Government Schemes**: Stay informed about the latest government initiatives and schemes designed for women.
-- **🔐 Secure Auth**: Robust OTP-based authentication for a safe and secure user experience.
+- **🔐 Secure Auth & API**: Robust OTP-based authentication and token-protected API endpoints for a safe experience.
 - **🌍 Multi-lingual Support**: Access the platform in multiple languages (i18next).
+- **📄 Professional Certificates**: Earn and download PDF certificates upon course completion.
 
 ---
 

@@ -85,4 +85,7 @@ export const marketplaceService = {
 
   getMyOrders: () => 
     api.get(`/marketplace/orders`),
+
+  getSellerOrders: () => 
+    api.get(`/marketplace/seller/orders`),
 };

@@ -11,6 +11,7 @@ import {
   getSellerAnalytics,
   createOrder,
   getMyOrders,
+  getSellerOrders,
   updateOrderStatus,
   upload,
 } from '../controllers/marketplace.controller';
@@ -46,6 +47,7 @@ router.post('/products/upload-image', protect, upload.single('image'), uploadPro
 // Orders
 router.post('/orders', protect, validate(createOrderSchema), createOrder);
 router.get('/orders', protect, getMyOrders);
+router.get('/seller/orders', protect, getSellerOrders);
 router.put('/orders/:id/status', protect, updateOrderStatus);
 
 export default router;

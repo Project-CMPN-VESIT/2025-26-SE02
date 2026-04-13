@@ -17,6 +17,15 @@ async function main() {
     },
   });
 
+  const testingAdmin = await prisma.user.upsert({
+    where: { email: "sakhi.app.testing@gmail.com" },
+    update: { pin: hashedPin, role: 'ADMIN' },
+    create: {
+      email: "sakhi.app.testing@gmail.com", pin: hashedPin, role: 'ADMIN',
+      profile: { create: { fullName: 'Sakhi Testing Admin', city: 'Mumbai', state: 'Maharashtra', language: 'en' } },
+    },
+  });
+
   const normalUser = await prisma.user.upsert({
     where: { email: "user@sakhi.com" },
     update: { pin: hashedPin, role: 'USER' },

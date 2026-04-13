@@ -25,14 +25,45 @@ export const listCategories = async (req: Request, res: Response): Promise<void>
     res.status(500).json({ error: 'Internal server error' });
   }
 };
+export const updateCategory = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    const data = req.body;
+    const category = await prisma.skillCategory.update({ where: { id }, data });
+    res.json(category);
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const deleteCategory = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    await prisma.skillCategory.delete({ where: { id } });
+    res.json({ message: 'Category deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const listCourses = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const courses = await prisma.course.findMany({
+      include: { category: true, _count: { select: { lessons: true } } },
+    });
+    res.json(courses);
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
 
 // ─── Courses ──────────────────────────────────────────────────────────────────
 
 export const createCourse = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { categoryId, titleEn, titleHi, descriptionEn, descriptionHi, thumbnailUrl } = req.body;
+    const { categoryId, titleEn, titleHi, descriptionEn, descriptionHi, thumbnailUrl, videoUrl } = req.body;
     const course = await prisma.course.create({
-      data: { categoryId, titleEn, titleHi, descriptionEn, descriptionHi, thumbnailUrl },
+      data: { categoryId, titleEn, titleHi, descriptionEn, descriptionHi, thumbnailUrl, videoUrl },
       include: { category: true },
     });
     res.status(201).json(course);
@@ -41,7 +72,47 @@ export const createCourse = async (req: Request, res: Response): Promise<void> =
   }
 };
 
+export const updateCourse = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    const data = req.body;
+    const course = await prisma.course.update({ 
+      where: { id }, 
+      data, 
+      include: { category: true } 
+    });
+    res.json(course);
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const deleteCourse = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    await prisma.course.delete({ where: { id } });
+    res.json({ message: 'Course deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 // ─── Lessons ──────────────────────────────────────────────────────────────────
+
+export const listLessons = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { courseId } = req.query as { courseId?: string };
+    const where = courseId ? { courseId } : {};
+    const lessons = await prisma.lesson.findMany({
+      where,
+      orderBy: { order: 'asc' },
+      include: { course: { select: { titleEn: true } } }
+    });
+    res.json(lessons);
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
 
 /**
  * POST /api/v1/admin/lessons
@@ -81,6 +152,27 @@ export const createLesson = async (req: Request, res: Response): Promise<void> =
   }
 };
 
+export const updateLesson = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    const data = req.body;
+    const lesson = await prisma.lesson.update({ where: { id }, data });
+    res.json(lesson);
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const deleteLesson = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    await prisma.lesson.delete({ where: { id } });
+    res.json({ message: 'Lesson deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 // ─── Health Categories ────────────────────────────────────────────────────────
 
 export const createHealthCategory = async (req: Request, res: Response): Promise<void> => {
@@ -90,6 +182,38 @@ export const createHealthCategory = async (req: Request, res: Response): Promise
       data: { nameEn, nameHi, imageUrl },
     });
     res.status(201).json(category);
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const updateHealthCategory = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    const data = req.body;
+    const category = await prisma.healthCategory.update({ where: { id }, data });
+    res.json(category);
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const deleteHealthCategory = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    await prisma.healthCategory.delete({ where: { id } });
+    res.json({ message: 'Health Category deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const listHealthCategories = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const categories = await prisma.healthCategory.findMany({
+      include: { _count: { select: { articles: true } } },
+    });
+    res.json(categories);
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
   }
@@ -110,6 +234,39 @@ export const createHealthArticle = async (req: Request, res: Response): Promise<
   }
 };
 
+export const updateHealthArticle = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    const data = req.body;
+    const article = await prisma.healthArticle.update({ where: { id }, data, include: { category: true } });
+    res.json(article);
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const deleteHealthArticle = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    await prisma.healthArticle.delete({ where: { id } });
+    res.json({ message: 'Health article deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const listHealthArticles = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const articles = await prisma.healthArticle.findMany({
+      include: { category: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    res.json(articles);
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 // ─── Schemes ──────────────────────────────────────────────────────────────────
 
 export const createScheme = async (req: Request, res: Response): Promise<void> => {
@@ -119,6 +276,38 @@ export const createScheme = async (req: Request, res: Response): Promise<void> =
       data: { titleEn, titleHi, descriptionEn, descriptionHi, link, imageUrl, category },
     });
     res.status(201).json(scheme);
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const updateScheme = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    const data = req.body;
+    const scheme = await prisma.scheme.update({ where: { id }, data });
+    res.json(scheme);
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const deleteScheme = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    await prisma.scheme.delete({ where: { id } });
+    res.json({ message: 'Scheme deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const listSchemes = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const schemes = await prisma.scheme.findMany({
+      orderBy: { createdAt: 'desc' },
+    });
+    res.json(schemes);
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
   }

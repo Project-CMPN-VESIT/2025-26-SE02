@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CustomHeader } from '../components/CustomHeader';
 import { useScaledFont } from '../utils/accessibility';
+import * as ImagePicker from 'expo-image-picker';
 
 const { width } = Dimensions.get('window');
 const PHONE_REGEX = /^[6-9]\d{9}$/;
@@ -33,6 +34,8 @@ export const ProfileScreen = () => {
   const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [editPin, setEditPin] = useState('');
+  const [editProfilePic, setEditProfilePic] = useState<string | null>(null);
+  const [profilePic, setProfilePic] = useState<string | null>(null);
   const [nameError, setNameError] = useState('');
   const [phoneError, setPhoneError] = useState('');
   const [pinError, setPinError] = useState('');
@@ -76,6 +79,7 @@ export const ProfileScreen = () => {
     setEditName(ActiveUserProfile.profile?.fullName || '');
     setEditPhone(ActiveUserProfile.phoneNumber || '');
     setEditPin('');
+    setEditProfilePic(profilePic);
     setNameError('');
     setPhoneError('');
     setPinError('');
@@ -87,6 +91,7 @@ export const ProfileScreen = () => {
     validatePhone(editPhone);
     validatePin(editPin);
     if (!isEditFormValid) return;
+    setProfilePic(editProfilePic);
     setEditModalVisible(false);
   };
 
@@ -116,7 +121,7 @@ export const ProfileScreen = () => {
 
           <View style={styles.profileInfoOverlay}>
             <Image
-              source={require('../../assets/images/profile.png')}
+              source={profilePic ? { uri: profilePic } : require('../../assets/images/profile.png')}
               style={styles.avatar}
             />
             <Text style={styles.userNameText}>{ActiveUserProfile.profile?.fullName || 'Sakhi'}</Text>
@@ -179,6 +184,15 @@ export const ProfileScreen = () => {
 
           {ActiveTabCategory === 'settings' && (
             <View>
+              {user?.role?.toUpperCase() === 'ADMIN' && (
+                <TouchableOpacity
+                  style={{ backgroundColor: '#8B5CF6', padding: 14, borderRadius: 12, alignItems: 'center', marginBottom: 16, flexDirection: 'row', justifyContent: 'center' }}
+                  onPress={() => navigation.navigate('AdminDashboard')}
+                >
+                  <Ionicons name="shield-checkmark" size={20} color="white" style={{ marginRight: 8 }} />
+                  <Text style={{ color: 'white', fontWeight: '700', fontSize: 16 }}>🛡 Admin Dashboard</Text>
+                </TouchableOpacity>
+              )}
               <TouchableOpacity
                 style={styles.settingsItem}
                 onPress={() => navigation.navigate('CertificateView')}
@@ -229,6 +243,28 @@ export const ProfileScreen = () => {
                 <Ionicons name="close" size={24} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
+
+            <TouchableOpacity 
+              style={styles.imagePicker} 
+              onPress={async () => {
+                const result = await ImagePicker.launchImageLibraryAsync({
+                  mediaTypes: ['images'],
+                  allowsEditing: true,
+                  aspect: [1, 1],
+                  quality: 0.5,
+                });
+                if (!result.canceled) setEditProfilePic(result.assets[0].uri);
+              }}
+            >
+              {editProfilePic ? (
+                <Image source={{ uri: editProfilePic }} style={styles.pickedImage} />
+              ) : (
+                <View style={styles.imagePlaceholder}>
+                  <Ionicons name="camera-outline" size={32} color={Colors.primary} />
+                  <Text style={styles.imagePlaceholderText}>Change Photo</Text>
+                </View>
+              )}
+            </TouchableOpacity>
 
             <View style={[styles.inputWrapper, nameError ? styles.inputError : null]}>
               <TextInput
@@ -344,4 +380,8 @@ const createStyles = (scaledFont: any) => StyleSheet.create({
   saveBtn: { backgroundColor: Colors.primary, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginTop: Spacing.md },
   disabledBtn: { opacity: 0.5 },
   saveBtnText: { color: Colors.white, fontSize: scaledFont(16), fontWeight: Typography.fontWeightBold },
+  imagePicker: { alignSelf: 'center', marginBottom: 16 },
+  imagePlaceholder: { width: 100, height: 100, borderRadius: 50, backgroundColor: '#F0F0F0', justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: Colors.primary, borderStyle: 'dashed' },
+  imagePlaceholderText: { fontSize: scaledFont(12), color: Colors.primary, marginTop: 4, fontWeight: '600' },
+  pickedImage: { width: 100, height: 100, borderRadius: 50, borderWidth: 2, borderColor: Colors.primary },
 });

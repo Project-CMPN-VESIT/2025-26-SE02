@@ -7,12 +7,14 @@ import {
   getSchemeById,
 } from '../controllers/info.controller';
 
+import { protect } from '../middleware/auth.middleware';
+
 const router = Router();
 
-router.get('/health-categories', getHealthCategories);
-router.get('/articles', getHealthArticles);       // ?categoryId=...
-router.get('/articles/:id', getHealthArticleById);
-router.get('/schemes', getSchemes);               // ?category=...
-router.get('/schemes/:id', getSchemeById);
+router.get('/health-categories', protect, getHealthCategories);
+router.get('/articles', protect, getHealthArticles);       // ?categoryId=...
+router.get('/articles/:id', protect, getHealthArticleById);
+router.get('/schemes', protect, getSchemes);               // ?category=...
+router.get('/schemes/:id', protect, getSchemeById);
 
 export default router;

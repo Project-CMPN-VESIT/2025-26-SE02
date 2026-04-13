@@ -88,6 +88,7 @@ model Course {
   descriptionEn String?
   descriptionHi String?
   thumbnailUrl  String?
+  videoUrl      String?
   lessons       Lesson[]
   userProgress  UserCourseProgress[]
 }

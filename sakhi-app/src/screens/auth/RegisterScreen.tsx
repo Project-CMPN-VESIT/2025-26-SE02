@@ -5,6 +5,7 @@ import {
   KeyboardAvoidingView, Platform, ScrollView, Image
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { Ionicons } from '@expo/vector-icons';
 import { Button } from '../../components/Button';
 import { useAuthStore } from '../../store/authStore';
 import { Colors } from '../../constants/colors';
@@ -151,7 +152,6 @@ export const RegisterScreen = () => {
                       title={isLoading ? '' : 'Send OTP / OTP भेजें'}
                       onPress={handleSendOtp}
                       variant="primary"
-                      gradient={Colors.gradientAmber}
                       style={styles.btn}
                       disabled={isLoading || !EMAIL_REGEX.test(email.trim())}
                       accessibilityLabel="Send OTP button / OTP भेजें बटन"
@@ -182,7 +182,6 @@ export const RegisterScreen = () => {
                       title={isLoading ? '' : 'Verify OTP / OTP सत्यापित करें'}
                       onPress={handleVerifyOtp}
                       variant="primary"
-                      gradient={Colors.gradientAmber}
                       style={styles.btn}
                       disabled={isLoading || otp.trim().length !== 6}
                       accessibilityLabel="Verify OTP button / OTP सत्यापित करें बटन"
@@ -259,7 +258,6 @@ export const RegisterScreen = () => {
                       title={isLoading ? '' : 'Create Account / खाता बनाएं'}
                       onPress={handleRegister}
                       variant="primary"
-                      gradient={Colors.gradientAmber}
                       style={styles.btn}
                       disabled={isLoading || !fullName.trim() || pin.trim().length < 4}
                       accessibilityLabel="Create account button / खाता बनाएं बटन"

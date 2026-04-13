@@ -56,8 +56,26 @@ export const getHealthArticleById = async (req: Request, res: Response): Promise
 /** GET /info/health-categories */
 export const getHealthCategories = async (req: Request, res: Response): Promise<void> => {
   try {
-    const categories = await prisma.healthCategory.findMany();
-    res.json(categories);
+    const { page, limit, skip } = parsePagination(req.query);
+    const [categories, total] = await Promise.all([
+      prisma.healthCategory.findMany({
+        skip,
+        take: limit,
+        include: { _count: { select: { articles: true } } },
+      }),
+      prisma.healthCategory.count(),
+    ]);
+
+    res.json({
+      data: categories,
+      pagination: { 
+        page, 
+        limit, 
+        total, 
+        totalPages: Math.ceil(total / limit), 
+        hasMore: skip + limit < total 
+      },
+    });
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
   }

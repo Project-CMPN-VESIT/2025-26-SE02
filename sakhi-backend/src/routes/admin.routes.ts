@@ -2,11 +2,28 @@ import { Router } from 'express';
 import {
   createCategory,
   listCategories,
+  updateCategory,
+  deleteCategory,
+  listCourses,
   createCourse,
+  updateCourse,
+  deleteCourse,
+  listLessons,
   createLesson,
+  updateLesson,
+  deleteLesson,
   createHealthCategory,
+  listHealthCategories,
+  updateHealthCategory,
+  deleteHealthCategory,
   createHealthArticle,
+  listHealthArticles,
+  updateHealthArticle,
+  deleteHealthArticle,
   createScheme,
+  listSchemes,
+  updateScheme,
+  deleteScheme,
   listUsers,
   updateUserRole,
 } from '../controllers/admin.controller';
@@ -20,15 +37,35 @@ router.use(protect, authorizeRole(['ADMIN']));
 // Skills content
 router.get('/categories', listCategories);
 router.post('/categories', createCategory);
+router.patch('/categories/:id', updateCategory);
+router.delete('/categories/:id', deleteCategory);
+
+router.get('/courses', listCourses);
 router.post('/courses', createCourse);
+router.patch('/courses/:id', updateCourse);
+router.delete('/courses/:id', deleteCourse);
+
+router.get('/lessons', listLessons);
 router.post('/lessons', createLesson);
+router.patch('/lessons/:id', updateLesson);
+router.delete('/lessons/:id', deleteLesson);
 
 // Health content
+router.get('/health-categories', listHealthCategories);
 router.post('/health-categories', createHealthCategory);
+router.patch('/health-categories/:id', updateHealthCategory);
+router.delete('/health-categories/:id', deleteHealthCategory);
+
+router.get('/health-articles', listHealthArticles);
 router.post('/health-articles', createHealthArticle);
+router.patch('/health-articles/:id', updateHealthArticle);
+router.delete('/health-articles/:id', deleteHealthArticle);
 
 // Government schemes
+router.get('/schemes', listSchemes);
 router.post('/schemes', createScheme);
+router.patch('/schemes/:id', updateScheme);
+router.delete('/schemes/:id', deleteScheme);
 
 // User management
 router.get('/users', listUsers);

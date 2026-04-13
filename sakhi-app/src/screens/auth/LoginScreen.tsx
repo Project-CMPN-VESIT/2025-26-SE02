@@ -163,7 +163,6 @@ export const LoginScreen = () => {
                   title={isLoading ? '' : AppTranslations('login') || 'Login'}
                   onPress={handleLogin}
                   variant="primary"
-                  gradient={Colors.gradientAmber}
                   style={styles.loginBtn}
                   disabled={isLoading || !isFormValid}
                   accessibilityLabel="Login button / लॉगिन बटन"

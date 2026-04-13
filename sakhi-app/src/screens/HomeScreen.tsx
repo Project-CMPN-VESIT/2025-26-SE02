@@ -9,12 +9,13 @@ import { Spacing, Typography } from '../constants/typography';
 import { Card } from '../components/Card';
 import { BilingualText } from '../components/BilingualText';
 import { useAuthStore } from '../store/authStore';
-import { MOCK_USER, MOCK_SCHEMES } from '../data/mockData';
+import { MOCK_USER, MOCK_SCHEMES, MOCK_COURSES, MOCK_PRODUCTS } from '../data/mockData';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { CustomHeader } from '../components/CustomHeader';
 import { ProgressBar } from '../components/ProgressBar';
+import { getUserAnalytics } from '../services/user.service';
 
 export const HomeScreen = () => {
   const scaledFont = useScaledFont();
@@ -25,8 +26,21 @@ export const HomeScreen = () => {
   const { fontScale: GlobalFontScale } = useAccessibilityStore();
   const { isOnline } = useNetworkStore();
 
+  const [analytics, setAnalytics] = React.useState<any>(null);
+  const [loadingAnalytics, setLoadingAnalytics] = React.useState(true);
+
+  React.useEffect(() => {
+    getUserAnalytics()
+      .then(setAnalytics)
+      .catch(console.error)
+      .finally(() => setLoadingAnalytics(false));
+  }, []);
+
   // Use mock user if guest or placeholder
   const ActiveUserProfile = AppUserIdentity?.id === 'guest' ? MOCK_USER : AppUserIdentity || MOCK_USER;
+
+  const coursesCompleted = analytics?.coursesCompleted ?? 0;
+  const productsListed = analytics?.totalProducts ?? 0;
 
   const DynamicSectionTitle: TextStyle = {
     fontSize: 20 * GlobalFontScale,
@@ -146,15 +160,15 @@ export const HomeScreen = () => {
               <View style={styles.infoIconBox}>
                 <Ionicons name="school-outline" size={24} color={Colors.primary} />
               </View>
-              <Text style={[styles.infoValue, DynamicInfoValue]}>{ActiveUserProfile.progress?.skillsLearned || 0}</Text>
-              <Text style={styles.infoLabel}>{AppTranslations('skillsLearned')}</Text>
-              <ProgressBar progress={0.6} color={Colors.primary} style={styles.miniProgress} />
+              <Text style={[styles.infoValue, DynamicInfoValue]}>{coursesCompleted}</Text>
+              <Text style={styles.infoLabel}>Courses Completed</Text>
+              <ProgressBar progress={coursesCompleted > 0 ? 0.7 : 0} color={Colors.primary} style={styles.miniProgress} />
             </Card>
             <Card style={styles.infographicCard}>
               <View style={styles.infoIconBox}>
                 <Ionicons name="cart-outline" size={24} color={Colors.secondary} />
               </View>
-              <Text style={[styles.infoValue, DynamicInfoValue]}>{ActiveUserProfile.progress?.productsListed || 0}</Text>
+              <Text style={[styles.infoValue, DynamicInfoValue]}>{productsListed}</Text>
               <Text style={styles.infoLabel}>{AppTranslations('productsListed')}</Text>
               <ProgressBar progress={0.4} color={Colors.secondary} style={styles.miniProgress} />
             </Card>

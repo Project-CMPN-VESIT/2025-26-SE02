@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator, Dimensions, Alert } from 'react-native';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
 import { CustomHeader } from '../components/CustomHeader';
@@ -7,6 +7,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { skillsService } from '../services/skills.service';
 import { useScaledFont } from '../utils/accessibility';
 import { Card } from '../components/Card';
+
+import { downloadAndShareFile } from '../utils/file';
 
 const { width } = Dimensions.get('window');
 
@@ -31,6 +33,21 @@ export const CertificateViewScreen = () => {
     fetchCerts();
   }, []);
 
+  const handleDownload = async (item: any) => {
+    if (!item.pdfUrl) {
+      // If no real URL exists yet, we show a notice
+      // In a real app, the backend should provide a Cloudinary PDF link
+      Alert.alert(
+        'Feature Notice',
+        'Official signed PDF generation is currently being finalized. You can save this view as an image for now.',
+        [{ text: 'OK' }]
+      );
+      return;
+    }
+    const fileName = `Certificate_${item.courseName.replace(/\s+/g, '_')}.pdf`;
+    await downloadAndShareFile(item.pdfUrl, fileName);
+  };
+
   const renderCertificate = ({ item }: { item: any }) => (
     <Card style={styles.certCard}>
       <View style={styles.certTop}>
@@ -44,14 +61,18 @@ export const CertificateViewScreen = () => {
         <Text style={styles.certLabel}>Certificate of Completion</Text>
         <Text style={styles.userName}>{item.user?.profile?.fullName || 'Sakhi User'}</Text>
         <View style={styles.divider} />
-        <Text style={styles.courseLabel}>has successfully completed</Text>
         <Text style={styles.courseName}>{item.courseName}</Text>
         <Text style={styles.date}>Issued on: {new Date(item.issuedAt).toLocaleDateString()}</Text>
       </View>
 
-      <TouchableOpacity style={styles.shareBtn} accessibilityRole="button" accessibilityLabel="Download certificate">
+      <TouchableOpacity 
+        style={styles.shareBtn} 
+        onPress={() => handleDownload(item)}
+        accessibilityRole="button" 
+        accessibilityLabel="Download certificate"
+      >
         <Ionicons name="download-outline" size={20} color={Colors.white} />
-        <Text style={styles.shareText}>Download (PDF/Image)</Text>
+        <Text style={styles.shareText}>Download PDF</Text>
       </TouchableOpacity>
     </Card>
   );

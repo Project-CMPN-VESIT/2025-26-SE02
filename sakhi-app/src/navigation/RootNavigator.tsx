@@ -21,6 +21,12 @@ import { AddProductScreen } from '../screens/AddProductScreen';
 import { OrdersScreen } from '../screens/OrdersScreen';
 import { MarketplaceScreen } from '../screens/MarketplaceScreen';
 import { CertificateViewScreen } from '../screens/CertificateViewScreen';
+import { AdminDashboardScreen } from '../screens/AdminDashboardScreen';
+import { AdminAddCategoryScreen } from '../screens/AdminAddCategoryScreen';
+import { AdminAddCourseScreen } from '../screens/AdminAddCourseScreen';
+import { AdminAddHealthCategoryScreen } from '../screens/AdminAddHealthCategoryScreen';
+import { AdminAddLessonScreen, AdminAddHealthArticleScreen, AdminAddSchemeScreen, AdminManageUsersScreen } from '../screens/AdminScreens';
+import { AdminManageContentScreen } from '../screens/AdminManageContentScreen';
 
 import { useNetInfo } from '@react-native-community/netinfo';
 import { Colors } from '../constants/colors';
@@ -61,6 +67,15 @@ export const RootNavigator = () => {
               <Stack.Screen name="AddProduct" component={AddProductScreen} />
               <Stack.Screen name="MarketplaceBrowse" component={MarketplaceScreen} />
               <Stack.Screen name="CertificateView" component={CertificateViewScreen} />
+              <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} />
+              <Stack.Screen name="AdminManageContent" component={AdminManageContentScreen} />
+              <Stack.Screen name="AdminAddCategory" component={AdminAddCategoryScreen} />
+              <Stack.Screen name="AdminAddCourse" component={AdminAddCourseScreen} />
+              <Stack.Screen name="AdminAddHealthCategory" component={AdminAddHealthCategoryScreen} />
+              <Stack.Screen name="AdminAddLesson" component={AdminAddLessonScreen} />
+              <Stack.Screen name="AdminAddHealthArticle" component={AdminAddHealthArticleScreen} />
+              <Stack.Screen name="AdminAddScheme" component={AdminAddSchemeScreen} />
+              <Stack.Screen name="AdminManageUsers" component={AdminManageUsersScreen} />
             </>
           )}
         </Stack.Navigator>

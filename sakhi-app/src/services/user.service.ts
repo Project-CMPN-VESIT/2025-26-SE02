@@ -14,3 +14,8 @@ export const updateAvatar = async (avatarUrl: string) => {
   const response = await api.post('/users/me/avatar', { avatarUrl });
   return response.data;
 };
+
+export const getUserAnalytics = async (range: string = 'alltime') => {
+  const response = await api.get(`/users/analytics?range=${range}`);
+  return response.data;
+};

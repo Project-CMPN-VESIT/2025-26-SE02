@@ -17,10 +17,26 @@ function parsePagination(query: any) {
 
 export const getCategories = async (req: Request, res: Response): Promise<void> => {
   try {
-    const categories = await prisma.skillCategory.findMany({
-      include: { _count: { select: { courses: true } } },
+    const { page, limit, skip } = parsePagination(req.query);
+    const [categories, total] = await Promise.all([
+      prisma.skillCategory.findMany({
+        skip,
+        take: limit,
+        include: { _count: { select: { courses: true } } },
+      }),
+      prisma.skillCategory.count(),
+    ]);
+
+    res.json({
+      data: categories,
+      pagination: { 
+        page, 
+        limit, 
+        total, 
+        totalPages: Math.ceil(total / limit), 
+        hasMore: skip + limit < total 
+      },
     });
-    res.json(categories);
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
   }

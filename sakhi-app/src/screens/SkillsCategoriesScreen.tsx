@@ -4,7 +4,7 @@ import {
   TouchableOpacity, Image, ActivityIndicator, ScrollView
 } from 'react-native';
 import { Colors } from '../constants/colors';
-import { Spacing, Typography } from '../constants/typography';
+import { Spacing } from '../constants/typography';
 import { Card } from '../components/Card';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomHeader } from '../components/CustomHeader';
@@ -54,7 +54,7 @@ export const SkillsCategoriesScreen = () => {
   if (isLoading) {
     return (
       <View style={styles.container}>
-        <CustomHeader EnglishTitle="Learn Skills" HindiTitle="कौशल सीखें" ShowBackButton />
+        <CustomHeader EnglishTitle="Learn Courses" HindiTitle="कोर्स सीखें" ShowBackButton />
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={Colors.primary} />
           <Text style={styles.loadingText}>Loading courses...</Text>
@@ -65,7 +65,7 @@ export const SkillsCategoriesScreen = () => {
 
   return (
     <View style={styles.container}>
-      <CustomHeader EnglishTitle="Learn Skills" HindiTitle="कौशल सीखें" ShowBackButton />
+      <CustomHeader EnglishTitle="Learn Courses" HindiTitle="कोर्स सीखें" ShowBackButton />
       <FlatList
         data={courses}
         keyExtractor={(item) => item.id}
@@ -80,39 +80,28 @@ export const SkillsCategoriesScreen = () => {
             <ScrollView 
               horizontal 
               showsHorizontalScrollIndicator={false} 
-              contentContainerStyle={styles.categoriesList}
+              style={styles.categoriesScroll}
+              contentContainerStyle={styles.categoriesContent}
             >
               <TouchableOpacity
-                 style={styles.categoryCard}
-                 onPress={() => handleCategoryPress(null)}
+                style={[styles.categoryChip, !activeCategoryId && styles.activeChip]}
+                onPress={() => handleCategoryPress(null)}
               >
-                <Card style={[styles.cardInner, !activeCategoryId && styles.activeCard]}>
-                   <Ionicons name="apps" size={20} color={!activeCategoryId ? Colors.white : Colors.primary} />
-                   <Text style={[styles.categoryName, { fontSize: 12 * fontScale }, !activeCategoryId && { color: Colors.white }]}>All</Text>
-                </Card>
+                <Text style={[styles.categoryText, !activeCategoryId && styles.activeChipText]}>
+                  All
+                </Text>
               </TouchableOpacity>
-              {categories.map((item) => {
-                const isActive = activeCategoryId === item.id;
-                return (
-                  <TouchableOpacity
-                    key={item.id}
-                    style={styles.categoryCard}
-                    onPress={() => handleCategoryPress(item.id)}
-                    accessible={true}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${item.nameEn} category / ${item.nameHi} श्रेणी`}
-                  >
-                    <Card style={[styles.cardInner, isActive && styles.activeCard]}>
-                      <Text style={[styles.categoryName, { fontSize: 12 * fontScale }, isActive && { color: Colors.white }]}>
-                        {item.nameEn}
-                      </Text>
-                      <Text style={[styles.categoryNameHi, { fontSize: 10 * fontScale }, isActive && { color: 'rgba(255,255,255,0.7)' }]}>
-                        {item.nameHi}
-                      </Text>
-                    </Card>
-                  </TouchableOpacity>
-                );
-              })}
+              {categories.map((cat) => (
+                <TouchableOpacity
+                  key={cat.id}
+                  style={[styles.categoryChip, activeCategoryId === cat.id && styles.activeChip]}
+                  onPress={() => handleCategoryPress(cat.id)}
+                >
+                  <Text style={[styles.categoryText, activeCategoryId === cat.id && styles.activeChipText]}>
+                    {cat.nameEn}
+                  </Text>
+                </TouchableOpacity>
+              ))}
             </ScrollView>
             <View style={styles.sectionHeader}>
               <Text style={[styles.sectionTitle, { fontSize: 18 * fontScale }]}>
@@ -166,29 +155,28 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   sectionTitle: { fontWeight: '700', color: Colors.textPrimary },
-  categoriesList: { paddingLeft: Spacing.lg },
-  categoryCard: { marginRight: 12, width: 100 },
-  cardInner: {
-    alignItems: 'center',
-    padding: Spacing.md,
-    height: 80,
-    width: 100,
-    justifyContent: 'center',
-    borderBottomWidth: 0
+  categoriesScroll: { paddingLeft: Spacing.lg, marginBottom: Spacing.md },
+  categoriesContent: { paddingRight: Spacing.lg },
+  categoryChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: Colors.white,
+    marginRight: 8,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
-  activeCard: {
+  activeChip: {
     backgroundColor: Colors.primary,
     borderColor: Colors.primary,
   },
-  categoryName: {
-    textAlign: 'center',
-    fontWeight: '700',
-    color: Colors.textPrimary,
-  },
-  categoryNameHi: {
-    textAlign: 'center',
+  categoryText: {
+    fontSize: 14,
+    fontWeight: '600',
     color: Colors.textSecondary,
-    marginTop: 2,
+  },
+  activeChipText: {
+    color: Colors.white,
   },
   courseCard: {
     marginHorizontal: Spacing.lg,
@@ -196,11 +184,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   courseThumb: { width: '100%', height: 160 },
-  courseThumbPlaceholder: {
-    backgroundColor: Colors.primary + '15',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
   courseInfo: { padding: Spacing.md },
   courseTitle: { fontWeight: '700', color: Colors.textPrimary, marginBottom: 2 },
   courseTitleHi: { color: Colors.textSecondary, marginBottom: 6 },
