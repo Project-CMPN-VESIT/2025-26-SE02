@@ -60,6 +60,9 @@ export const marketplaceService = {
   becomeSeller: (sellerData: { businessName: string, description: string, category: string }) =>
     api.post(`/marketplace/seller`, sellerData),
 
+  getMySellerProfile: () =>
+    api.get(`/marketplace/seller/me`),
+
   // Analytics  
   getAnalytics: () =>
     api.get<SellerAnalytics>(`/marketplace/analytics`),

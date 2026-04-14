@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput,
-  KeyboardAvoidingView, Platform, Modal, Image, ActivityIndicator, Share
+  KeyboardAvoidingView, Platform, Modal, Image, ActivityIndicator, Share, Alert
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Colors } from '../constants/colors';
@@ -11,7 +11,7 @@ import { BilingualText } from '../components/BilingualText';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomHeader } from '../components/CustomHeader';
 import { useScaledFont } from '../utils/accessibility';
-import { getPosts, createPost, likePost, addComment } from '../services/community.service';
+import { getPosts, createPost, likePost, addComment, deletePost, deleteComment } from '../services/community.service';
 import { useAuthStore } from '../store/authStore';
 
 interface Post {
@@ -135,6 +135,39 @@ export const CommunityScreen = () => {
     }
   };
 
+  const handleDeletePost = async (postId: string) => {
+    Alert.alert('Delete Post', 'Are you sure you want to delete this post?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: async () => {
+          try {
+            await deletePost(postId);
+            setPosts(prev => prev.filter(p => p.id !== postId));
+          } catch (e) {
+            console.error('deletePost error', e);
+          }
+      }}
+    ]);
+  };
+
+  const handleDeleteComment = async (postId: string, commentId: string) => {
+    Alert.alert('Delete Comment', 'Are you sure you want to delete this comment?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: async () => {
+          try {
+            await deleteComment(commentId);
+            setPosts(prev => prev.map(p => {
+              if (p.id === postId) {
+                return { ...p, comments: p.comments.filter(c => c.id !== commentId), _count: { ...p._count, comments: p._count.comments - 1 } };
+              }
+              return p;
+            }));
+          } catch (e) {
+            console.error('deleteComment error', e);
+          }
+      }}
+    ]);
+  };
+
   const PostItemRenderer = ({ item }: { item: Post }) => {
     const isLiked = LikedPostIds.has(item.id);
     const authorName = item.user?.profile?.fullName || 'Community Member';
@@ -161,6 +194,11 @@ export const CommunityScreen = () => {
             <Text style={styles.userName}>{authorName}</Text>
             <Text style={styles.timeText}>{new Date(item.createdAt).toLocaleDateString()}</Text>
           </View>
+          {user?.role === 'ADMIN' && (
+            <TouchableOpacity onPress={() => handleDeletePost(item.id)} style={{ padding: 8 }}>
+              <Ionicons name="trash-outline" size={20} color={Colors.error} />
+            </TouchableOpacity>
+          )}
         </View>
 
         {item.content ? <Text style={styles.postBody}>{item.content}</Text> : null}
@@ -283,6 +321,11 @@ export const CommunityScreen = () => {
                     <Text style={styles.commentUser}>{item.user?.profile?.fullName || 'User'}</Text>
                     <Text style={styles.commentBody}>{item.content}</Text>
                   </View>
+                  {user?.role === 'ADMIN' && (
+                    <TouchableOpacity onPress={() => handleDeleteComment(ActiveCommentingPostId as string, item.id)} style={{ padding: 8 }}>
+                      <Ionicons name="trash-outline" size={18} color={Colors.error} />
+                    </TouchableOpacity>
+                  )}
                 </View>
               )}
               style={styles.commentsList}

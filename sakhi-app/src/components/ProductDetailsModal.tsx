@@ -126,7 +126,7 @@ export const ProductDetailsModal: React.FC<Props> = ({ visible, product, onClose
                   style={styles.title} 
                   showBoth 
                 />
-                <Text style={styles.sellerName}>By {product.seller.businessName}</Text>
+                <Text style={styles.sellerName}>By {product.seller?.businessName || 'Seller'}</Text>
               </View>
               <Text style={styles.price}>₹{product.price}</Text>
             </View>

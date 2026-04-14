@@ -75,6 +75,14 @@ const ADMIN_TILES: AdminTile[] = [
     color: '#EC4899',
     screen: 'AdminManageUsers',
   },
+  {
+    id: 'seller_approvals',
+    title: 'Seller Approvals',
+    subtitle: 'Review business apps',
+    icon: 'briefcase-outline',
+    color: '#8B5CF6',
+    screen: 'AdminSellerApprovals',
+  },
 ];
 
 export const AdminDashboardScreen = () => {
@@ -105,11 +113,13 @@ export const AdminDashboardScreen = () => {
         style={styles.header}
       >
         <View style={styles.headerContent}>
-          <View>
-            <Text style={styles.headerTitle}>Admin Dashboard</Text>
-            <Text style={styles.headerSubtitle}>
-              {user?.email || 'Administrator'}
-            </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View>
+              <Text style={styles.headerTitle}>Admin Dashboard</Text>
+              <Text style={styles.headerSubtitle}>
+                {user?.phoneNumber || 'Administrator'}
+              </Text>
+            </View>
           </View>
           <TouchableOpacity
             onPress={() => setShowAccountModal(true)}
@@ -168,8 +178,8 @@ export const AdminDashboardScreen = () => {
 
             <View style={styles.modalBody}>
               <View style={styles.infoGroup}>
-                <Text style={styles.infoLabel}>Email Address</Text>
-                <Text style={styles.infoValue}>{user?.email}</Text>
+                <Text style={styles.infoLabel}>Phone Number</Text>
+                <Text style={styles.infoValue}>{user?.phoneNumber}</Text>
               </View>
 
               <View style={styles.infoGroup}>

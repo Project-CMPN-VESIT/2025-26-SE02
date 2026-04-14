@@ -19,3 +19,13 @@ export const addComment = async (postId: string, content: string) => {
   const response = await api.post(`/community/posts/${postId}/comments`, { content });
   return response.data;
 };
+
+export const deletePost = async (id: string) => {
+  const response = await api.delete(`/community/posts/${id}`);
+  return response.data;
+};
+
+export const deleteComment = async (id: string) => {
+  const response = await api.delete(`/community/comments/${id}`);
+  return response.data;
+};

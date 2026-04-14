@@ -13,7 +13,10 @@ import {
   adminListUsers, 
   adminUpdateUserRole,
   adminGetCourses,
-  adminGetHealthCategories
+  adminGetHealthCategories,
+  adminGetPendingSellers,
+  adminApproveSeller,
+  adminRejectSeller
 } from '../services/admin.service';
 import api from '../services/api';
 
@@ -89,7 +92,11 @@ export const AdminAddLessonScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+        <TouchableOpacity 
+          hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
+          onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('AdminDashboard')} 
+          style={styles.backBtn}
+        >
           <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{editItem ? 'Edit Lesson' : 'Add Lesson'}</Text>
@@ -219,7 +226,11 @@ export const AdminAddHealthArticleScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+        <TouchableOpacity 
+          hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
+          onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('AdminDashboard')} 
+          style={styles.backBtn}
+        >
           <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{editItem ? 'Edit Health Article' : 'Add Health Article'}</Text>
@@ -320,7 +331,11 @@ export const AdminAddSchemeScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+        <TouchableOpacity 
+          hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
+          onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('AdminDashboard')} 
+          style={styles.backBtn}
+        >
           <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{editItem ? 'Edit Scheme' : 'Add Government Scheme'}</Text>
@@ -403,7 +418,11 @@ export const AdminManageUsersScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+        <TouchableOpacity 
+          hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
+          onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('AdminDashboard')} 
+          style={styles.backBtn}
+        >
           <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Manage Users</Text>
@@ -441,6 +460,118 @@ export const AdminManageUsersScreen = () => {
               >
                 <Text style={[styles.roleText, { color: getRoleColor(item.role) }]}>{item.role}</Text>
               </TouchableOpacity>
+            </View>
+          )}
+        />
+      )}
+    </SafeAreaView>
+  );
+};
+
+// ─── AdminSellerApprovalsScreen.tsx ───────────────────────────────────────────────
+
+export const AdminSellerApprovalsScreen = () => {
+  const navigation = useNavigation<any>();
+  const [sellers, setSellers] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const loadSellers = async () => {
+    try {
+      setIsLoading(true);
+      const data = await adminGetPendingSellers();
+      setSellers(data);
+    } catch (error) {
+      Alert.alert('Error', 'Failed to load seller applications.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => { loadSellers(); }, []);
+
+  const handleApprove = async (id: string, businessName: string) => {
+    Alert.alert('Approve Seller', `Approve ${businessName}?`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Approve', style: 'default', onPress: async () => {
+          try {
+            await adminApproveSeller(id);
+            Alert.alert('Success', `${businessName} approved as a Seller!`);
+            loadSellers();
+          } catch (error) {
+            Alert.alert('Error', 'Failed to approve seller.');
+          }
+        }
+      }
+    ]);
+  };
+
+  const handleReject = async (id: string, businessName: string) => {
+    Alert.alert('Reject Seller', `Reject ${businessName}?`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Reject', style: 'destructive', onPress: async () => {
+          try {
+            await adminRejectSeller(id);
+            Alert.alert('Success', `${businessName} application rejected.`);
+            loadSellers();
+          } catch (error) {
+            Alert.alert('Error', 'Failed to reject seller.');
+          }
+        }
+      }
+    ]);
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity 
+          hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
+          onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('AdminDashboard')} 
+          style={styles.backBtn}
+        >
+          <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Seller Applications</Text>
+        <TouchableOpacity onPress={loadSellers} style={styles.backBtn}>
+          <Ionicons name="refresh" size={22} color={Colors.primary} />
+        </TouchableOpacity>
+      </View>
+
+      {isLoading ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color={Colors.primary} />
+        </View>
+      ) : sellers.length === 0 ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <Ionicons name="checkmark-done-circle-outline" size={64} color={Colors.border} />
+          <Text style={{ color: Colors.textSecondary, marginTop: 10, fontSize: 16 }}>No pending applications</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={sellers}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={{ padding: 16 }}
+          renderItem={({ item }) => (
+            <View style={styles.userCard}>
+              <View style={styles.userInfo}>
+                <Text style={styles.userName}>{item.businessName}</Text>
+                <Text style={styles.userEmail}>{item.category} • User: {item.user?.profile?.fullName || item.user?.email}</Text>
+                <Text style={styles.userDate} numberOfLines={2}>{item.description}</Text>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <TouchableOpacity
+                  style={{ backgroundColor: Colors.success, padding: 8, borderRadius: 8 }}
+                  onPress={() => handleApprove(item.id, item.businessName)}
+                >
+                  <Ionicons name="checkmark" size={20} color={Colors.white} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={{ backgroundColor: Colors.error, padding: 8, borderRadius: 8 }}
+                  onPress={() => handleReject(item.id, item.businessName)}
+                >
+                  <Ionicons name="close" size={20} color={Colors.white} />
+                </TouchableOpacity>
+              </View>
             </View>
           )}
         />

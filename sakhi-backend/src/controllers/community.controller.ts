@@ -160,3 +160,59 @@ export const addComment = async (req: AuthRequest, res: Response): Promise<void>
     res.status(500).json({ error: 'Internal server error' });
   }
 };
+
+/** DELETE /community/posts/:id */
+export const deletePost = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    const role = req.user?.role;
+    const postId = req.params.id as string;
+
+    if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+    const post = await prisma.post.findUnique({ where: { id: postId } });
+    if (!post) { res.status(404).json({ error: 'Post not found' }); return; }
+
+    if (post.userId !== userId && role !== 'ADMIN') {
+      res.status(403).json({ error: 'Forbidden' });
+      return;
+    }
+
+    // Delete related likes and comments first to prevent foreign key constraint failures
+    await prisma.$transaction([
+      prisma.like.deleteMany({ where: { postId } }),
+      prisma.comment.deleteMany({ where: { postId } }),
+      prisma.post.delete({ where: { id: postId } })
+    ]);
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('deletePost error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+/** DELETE /community/comments/:id */
+export const deleteComment = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    const role = req.user?.role;
+    const commentId = req.params.id as string;
+
+    if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+    const comment = await prisma.comment.findUnique({ where: { id: commentId } });
+    if (!comment) { res.status(404).json({ error: 'Comment not found' }); return; }
+
+    if (comment.userId !== userId && role !== 'ADMIN') {
+      res.status(403).json({ error: 'Forbidden' });
+      return;
+    }
+
+    await prisma.comment.delete({ where: { id: commentId } });
+    res.json({ success: true });
+  } catch (error) {
+    console.error('deleteComment error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};

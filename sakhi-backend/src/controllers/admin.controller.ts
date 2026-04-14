@@ -354,3 +354,54 @@ export const updateUserRole = async (req: Request, res: Response): Promise<void>
     res.status(500).json({ error: 'Internal server error' });
   }
 };
+
+// ─── Seller Approvals ────────────────────────────────────────────────────────
+
+export const getPendingSellers = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const sellers = await prisma.marketplaceSeller.findMany({
+      where: { status: 'PENDING' },
+      include: {
+        user: { select: { email: true, profile: { select: { fullName: true, avatarUrl: true } } } }
+      }
+    });
+    res.json(sellers);
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const approveSeller = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const sellerId = req.params.id as string;
+    
+    // Update Seller
+    const seller = await prisma.marketplaceSeller.update({
+      where: { id: sellerId },
+      data: { status: 'APPROVED' },
+    });
+
+    // Update User Role to SELLER
+    await prisma.user.update({
+      where: { id: seller.userId },
+      data: { role: 'SELLER' },
+    });
+
+    res.json({ message: 'Seller approved successfully', seller });
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const rejectSeller = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const sellerId = req.params.id as string;
+    const seller = await prisma.marketplaceSeller.update({
+      where: { id: sellerId },
+      data: { status: 'REJECTED' },
+    });
+    res.json({ message: 'Seller rejected', seller });
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};

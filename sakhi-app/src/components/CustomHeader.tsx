@@ -66,7 +66,7 @@ export const CustomHeader = ({ EnglishTitle, HindiTitle, ShowBackButton }: Custo
           {shouldShowBack ? (
             <TouchableOpacity
               style={styles.iconButton}
-              onPress={() => appNavigation.goBack()}
+              onPress={() => appNavigation.canGoBack() ? appNavigation.goBack() : (appNavigation as any).navigate('Main')}
               accessible={true}
               accessibilityRole="button"
               accessibilityLabel="Go back / वापस जाएं"

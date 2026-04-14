@@ -158,7 +158,14 @@ model MarketplaceSeller {
   businessName String
   description  String?
   category     String?
+  status       SellerStatus @default(PENDING)
   products     Product[]
+}
+
+enum SellerStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 model Product {

@@ -99,18 +99,32 @@ export const becomeSeller = async (req: AuthRequest, res: Response): Promise<voi
     const seller = await prisma.marketplaceSeller.upsert({
       where: { userId },
       update: { businessName, description, category },
-      create: { userId, businessName, description, category },
-    });
-
-    // Update user role to SELLER
-    await prisma.user.update({
-      where: { id: userId },
-      data: { role: 'SELLER' },
+      create: { userId, businessName, description, category, status: 'PENDING' },
     });
 
     res.status(201).json(seller);
   } catch (error) {
     console.error('becomeSeller error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const getMySellerProfile = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+    const seller = await prisma.marketplaceSeller.findUnique({
+      where: { userId },
+    });
+    
+    if (!seller) {
+      res.status(404).json({ error: 'Seller profile not found' });
+      return;
+    }
+    
+    res.json(seller);
+  } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
   }
 };

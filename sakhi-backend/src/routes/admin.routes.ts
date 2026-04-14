@@ -26,6 +26,9 @@ import {
   deleteScheme,
   listUsers,
   updateUserRole,
+  getPendingSellers,
+  approveSeller,
+  rejectSeller,
 } from '../controllers/admin.controller';
 import { protect, authorizeRole } from '../middleware/auth.middleware';
 
@@ -70,5 +73,10 @@ router.delete('/schemes/:id', deleteScheme);
 // User management
 router.get('/users', listUsers);
 router.patch('/users/:id/role', updateUserRole);
+
+// Seller Applications
+router.get('/seller-applications', getPendingSellers);
+router.patch('/seller-applications/:id/approve', approveSeller);
+router.patch('/seller-applications/:id/reject', rejectSeller);
 
 export default router;
