@@ -55,13 +55,13 @@ export const AdminAddCourseScreen = () => {
       if (editItem) {
         await adminUpdateCourse(editItem.id, data);
         Alert.alert('Success! ✅', `Course "${titleEn}" updated successfully.`, [
-          { text: 'OK', onPress: () => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main') },
+          { text: 'OK', onPress: () => navigation.goBack() },
         ]);
       } else {
         await adminCreateCourse(data);
         Alert.alert('Success! ✅', `Course "${titleEn}" created successfully.`, [
           { text: 'Add Another', onPress: () => { setTitleEn(''); setTitleHi(''); setDescriptionEn(''); setDescriptionHi(''); setThumbnailUrl(''); setVideoUrl(''); setSelectedCategory(null); } },
-          { text: 'Go Back', onPress: () => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main') },
+          { text: 'Go Back', onPress: () => navigation.goBack() },
         ]);
       }
     } catch (error: any) {
@@ -74,7 +74,11 @@ export const AdminAddCourseScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main')} style={styles.backBtn}>
+        <TouchableOpacity 
+          hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
+          onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('AdminDashboard')} 
+          style={styles.backBtn}
+        >
           <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{editItem ? 'Edit Course' : 'Add Course'}</Text>

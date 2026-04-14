@@ -32,13 +32,13 @@ export const AdminAddCategoryScreen = () => {
       if (editItem) {
         await adminUpdateCategory(editItem.id, data);
         Alert.alert('Success! ✅', `Category "${nameEn}" updated successfully.`, [
-          { text: 'OK', onPress: () => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main') },
+          { text: 'OK', onPress: () => navigation.goBack() },
         ]);
       } else {
         await adminCreateCategory(data);
         Alert.alert('Success! ✅', `Category "${nameEn}" created successfully.`, [
           { text: 'Add Another', onPress: () => { setNameEn(''); setNameHi(''); setDescription(''); setImageUrl(''); } },
-          { text: 'Go Back', onPress: () => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main') },
+          { text: 'Go Back', onPress: () => navigation.goBack() },
         ]);
       }
     } catch (error: any) {
@@ -51,7 +51,11 @@ export const AdminAddCategoryScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main')} style={styles.backBtn}>
+        <TouchableOpacity 
+          hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
+          onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('AdminDashboard')} 
+          style={styles.backBtn}
+        >
           <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{editItem ? 'Edit Course Category' : 'Add Course Category'}</Text>

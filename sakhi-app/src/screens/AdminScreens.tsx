@@ -73,13 +73,13 @@ export const AdminAddLessonScreen = () => {
       if (editItem) {
         await adminUpdateLesson(editItem.id, data);
         Alert.alert('Success! ✅', `Lesson "${titleEn}" updated.`, [
-          { text: 'OK', onPress: () => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main') },
+          { text: 'OK', onPress: () => navigation.goBack() },
         ]);
       } else {
         await adminCreateLesson(data);
         Alert.alert('Success! ✅', `Lesson "${titleEn}" added to course.`, [
           { text: 'Add Another', onPress: () => { setTitleEn(''); setTitleHi(''); setContentEn(''); setContentHi(''); setVideoUrl(''); setOrder((parseInt(order) + 1).toString()); } },
-          { text: 'Go Back', onPress: () => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main') },
+          { text: 'Go Back', onPress: () => navigation.goBack() },
         ]);
       }
     } catch (error: any) {
@@ -92,7 +92,11 @@ export const AdminAddLessonScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main')} style={styles.backBtn}>
+        <TouchableOpacity 
+          hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
+          onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('AdminDashboard')} 
+          style={styles.backBtn}
+        >
           <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{editItem ? 'Edit Lesson' : 'Add Lesson'}</Text>
@@ -203,13 +207,13 @@ export const AdminAddHealthArticleScreen = () => {
       if (editItem) {
         await adminUpdateHealthArticle(editItem.id, data);
         Alert.alert('Success! ✅', 'Health article updated.', [
-          { text: 'OK', onPress: () => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main') },
+          { text: 'OK', onPress: () => navigation.goBack() },
         ]);
       } else {
         await adminCreateHealthArticle(data);
         Alert.alert('Success! ✅', 'Health article created.', [
           { text: 'Add Another', onPress: () => { setTitleEn(''); setTitleHi(''); setContentEn(''); setContentHi(''); setImageUrl(''); setSelectedCategory(null); } },
-          { text: 'Go Back', onPress: () => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main') },
+          { text: 'Go Back', onPress: () => navigation.goBack() },
         ]);
       }
     } catch (error: any) {
@@ -222,7 +226,11 @@ export const AdminAddHealthArticleScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main')} style={styles.backBtn}>
+        <TouchableOpacity 
+          hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
+          onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('AdminDashboard')} 
+          style={styles.backBtn}
+        >
           <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{editItem ? 'Edit Health Article' : 'Add Health Article'}</Text>
@@ -304,13 +312,13 @@ export const AdminAddSchemeScreen = () => {
       if (editItem) {
         await adminUpdateScheme(editItem.id, data);
         Alert.alert('Success! ✅', 'Government scheme updated.', [
-          { text: 'OK', onPress: () => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main') },
+          { text: 'OK', onPress: () => navigation.goBack() },
         ]);
       } else {
         await adminCreateScheme(data);
         Alert.alert('Success! ✅', 'Government scheme created.', [
           { text: 'Add Another', onPress: () => { setTitleEn(''); setTitleHi(''); setDescriptionEn(''); setDescriptionHi(''); setLink(''); setImageUrl(''); setCategory(''); } },
-          { text: 'Go Back', onPress: () => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main') },
+          { text: 'Go Back', onPress: () => navigation.goBack() },
         ]);
       }
     } catch (error: any) {
@@ -323,7 +331,11 @@ export const AdminAddSchemeScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main')} style={styles.backBtn}>
+        <TouchableOpacity 
+          hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
+          onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('AdminDashboard')} 
+          style={styles.backBtn}
+        >
           <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{editItem ? 'Edit Scheme' : 'Add Government Scheme'}</Text>
@@ -406,7 +418,11 @@ export const AdminManageUsersScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main')} style={styles.backBtn}>
+        <TouchableOpacity 
+          hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
+          onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('AdminDashboard')} 
+          style={styles.backBtn}
+        >
           <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Manage Users</Text>
@@ -508,7 +524,11 @@ export const AdminSellerApprovalsScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main')} style={styles.backBtn}>
+        <TouchableOpacity 
+          hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
+          onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('AdminDashboard')} 
+          style={styles.backBtn}
+        >
           <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Seller Applications</Text>

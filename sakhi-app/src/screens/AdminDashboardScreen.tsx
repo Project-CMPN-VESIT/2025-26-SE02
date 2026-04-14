@@ -114,13 +114,10 @@ export const AdminDashboardScreen = () => {
       >
         <View style={styles.headerContent}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <TouchableOpacity onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main')} style={{ marginRight: 12 }}>
-              <Ionicons name="arrow-back" size={24} color={Colors.white} />
-            </TouchableOpacity>
             <View>
               <Text style={styles.headerTitle}>Admin Dashboard</Text>
               <Text style={styles.headerSubtitle}>
-                {user?.email || 'Administrator'}
+                {user?.phoneNumber || 'Administrator'}
               </Text>
             </View>
           </View>
@@ -181,8 +178,8 @@ export const AdminDashboardScreen = () => {
 
             <View style={styles.modalBody}>
               <View style={styles.infoGroup}>
-                <Text style={styles.infoLabel}>Email Address</Text>
-                <Text style={styles.infoValue}>{user?.email}</Text>
+                <Text style={styles.infoLabel}>Phone Number</Text>
+                <Text style={styles.infoValue}>{user?.phoneNumber}</Text>
               </View>
 
               <View style={styles.infoGroup}>
