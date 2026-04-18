@@ -119,7 +119,7 @@ export const getAnalytics = async (req: AuthRequest, res: Response): Promise<voi
 
     const whereClause = dateFilter ? { createdAt: { gte: dateFilter } } : {};
 
-    const [totalOrders, coursesCompleted, totalProducts, orders] = await Promise.all([
+    const [totalOrders, coursesCompleted, totalProducts, totalCourses, orders] = await Promise.all([
       prisma.order.count({ where: { userId, ...whereClause } }),
       prisma.userCourseProgress.count({
         where: { userId, isCompleted: true, ...(dateFilter ? { updatedAt: { gte: dateFilter } } : {}) },
@@ -130,6 +130,7 @@ export const getAnalytics = async (req: AuthRequest, res: Response): Promise<voi
           ...(dateFilter ? { } : {}), // Products don't have createdAt in schema yet
         },
       }),
+      prisma.course.count(),
       prisma.order.findMany({
         where: { userId, ...whereClause },
         select: { totalAmount: true },
@@ -143,6 +144,7 @@ export const getAnalytics = async (req: AuthRequest, res: Response): Promise<voi
       totalOrders,
       totalRevenue,
       coursesCompleted,
+      totalCourses,
       totalProducts,
     });
   } catch (error) {

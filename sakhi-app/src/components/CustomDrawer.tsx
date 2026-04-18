@@ -30,12 +30,8 @@ export const CustomDrawer = () => {
   
   const slideAnim = React.useRef(new Animated.Value(-DRAWER_WIDTH)).current;
   const opacityAnim = React.useRef(new Animated.Value(0)).current;
-  const [isVisible, setIsVisible] = React.useState(false);
 
   React.useEffect(() => {
-    if (isDrawerOpen) {
-      setIsVisible(true);
-    }
     Animated.parallel([
       Animated.timing(slideAnim, {
         toValue: isDrawerOpen ? 0 : -DRAWER_WIDTH,
@@ -47,15 +43,12 @@ export const CustomDrawer = () => {
         duration: 300,
         useNativeDriver: true,
       }),
-    ]).start(() => {
-      if (!isDrawerOpen) {
-        setIsVisible(false);
-      }
-    });
+    ]).start();
   }, [isDrawerOpen]);
 
-  if (!isVisible && !isDrawerOpen) {
-    return null;
+  if (!isDrawerOpen) {
+    // We could use state here to fully unmount after animation, 
+    // but for now simple conditional is fine if we don't need to unmount immediately.
   }
 
   const toggleLanguage = () => {

@@ -61,6 +61,7 @@ model Profile {
   language    String   @default("en")
   points      Int      @default(0)
   bio         String?
+  createdAt   DateTime @default(now())
 }
 
 enum Role {
@@ -276,14 +277,11 @@ model HealthArticle {
   titleEn     String         @unique
   titleHi     String
   titleMr     String
-  descriptionEn String?
-  descriptionHi String?
-  descriptionMr String?
   contentEn   String         @db.Text
   contentHi   String         @db.Text
   contentMr   String         @db.Text
   imageUrl    String?
-  link        String?        // Added for external articles
+  link        String?
   createdAt   DateTime       @default(now())
 }
 
@@ -297,12 +295,12 @@ model Scheme {
   descriptionEn String   @db.Text
   descriptionHi String   @db.Text
   descriptionMr String   @db.Text
-  link          String?  // Map to official_url
+  link          String?
   imageUrl      String?
   category      String?
-  eligibility   Json?    // Detailed list of eligibility criteria
-  documents     Json?    // Array of required documents
-  steps         Json?    // List of application steps
+  eligibility   Json?
+  documents     Json?
+  steps         Json?
   createdAt     DateTime @default(now())
 }
 

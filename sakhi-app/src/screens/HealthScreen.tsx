@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView, Modal, ActivityIndicator, Linking } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView, Modal, ActivityIndicator, Linking, Image } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
@@ -103,7 +103,9 @@ export const HealthScreen = () => {
     >
       <View style={styles.articleContent}>
         <View style={styles.articleIcon}>
-          {item.imageUrl ? (
+          {item.imageUrl?.startsWith('icon:') ? (
+            <Ionicons name={item.imageUrl.replace('icon:', '') as any} size={32} color={Colors.primary} />
+          ) : item.imageUrl ? (
             <Image source={{ uri: item.imageUrl }} style={styles.articleImage} />
           ) : (
             <Ionicons name="heart-outline" size={32} color={Colors.primary} />
@@ -162,7 +164,9 @@ export const HealthScreen = () => {
                   accessibilityLabel={`${cat.nameEn} / ${cat.nameHi}`}
                 >
                   <Card style={[styles.categoryCard, { borderBottomWidth: 4, borderBottomColor: ActiveCategory === cat.id ? Colors.primary : Colors.border }]}>
-                    {cat.imageUrl ? (
+                    {cat.imageUrl?.startsWith('icon:') ? (
+                      <Ionicons name={cat.imageUrl.replace('icon:', '') as any} size={28} color={Colors.primary} />
+                    ) : cat.imageUrl ? (
                       <Image source={{ uri: cat.imageUrl }} style={styles.catImage} />
                     ) : (
                       <Ionicons name="leaf-outline" size={28} color={Colors.primary} />

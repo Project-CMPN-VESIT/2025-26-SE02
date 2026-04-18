@@ -79,7 +79,11 @@ export const SchemesScreen = () => {
     <Card style={styles.schemeCard} onPress={() => setActiveSelectedScheme(item)}>
       <View style={styles.schemeHeader}>
         <View style={styles.iconBox}>
-          <Ionicons name="document-text-outline" size={28} color={Colors.primary} />
+          {item.imageUrl?.startsWith('icon:') ? (
+            <Ionicons name={item.imageUrl.replace('icon:', '') as any} size={28} color={Colors.primary} />
+          ) : (
+            <Ionicons name="document-text-outline" size={28} color={Colors.primary} />
+          )}
         </View>
         <View style={{ flex: 1, marginLeft: Spacing.md }}>
           <MultilingualText textEn={item.titleEn} textHi={item.titleHi} textMr={item.titleMr} style={styles.schemeName} />

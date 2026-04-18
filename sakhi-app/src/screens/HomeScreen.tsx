@@ -178,7 +178,11 @@ export const HomeScreen = () => {
               </View>
               <Text style={[styles.infoValue, DynamicInfoValue]}>{coursesCompleted}</Text>
               <Text style={styles.infoLabel}>Courses Completed</Text>
-              <ProgressBar progress={coursesCompleted > 0 ? 0.7 : 0} color={Colors.primary} style={styles.miniProgress} />
+              <ProgressBar 
+                progress={analytics?.totalCourses > 0 ? analytics.coursesCompleted / analytics.totalCourses : 0} 
+                color={Colors.primary} 
+                style={styles.miniProgress} 
+              />
             </Card>
             <Card style={styles.infographicCard}>
               <View style={styles.infoIconBox}>
@@ -186,7 +190,11 @@ export const HomeScreen = () => {
               </View>
               <Text style={[styles.infoValue, DynamicInfoValue]}>{productsListed}</Text>
               <Text style={styles.infoLabel}>{AppTranslations('productsListed')}</Text>
-              <ProgressBar progress={productsListed > 0 ? 0.4 : 0} color={Colors.secondary} style={styles.miniProgress} />
+              <ProgressBar 
+                progress={Math.min(productsListed / 5, 1)} 
+                color={Colors.secondary} 
+                style={styles.miniProgress} 
+              />
             </Card>
           </View>
 
