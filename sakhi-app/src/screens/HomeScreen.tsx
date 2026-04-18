@@ -1,6 +1,6 @@
 import { useNetworkStore } from '../store/networkStore';
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, ImageSourcePropType, TextStyle } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, ImageSourcePropType, TextStyle, RefreshControl } from 'react-native';
 import { useAccessibilityStore } from '../store/accessibilityStore';
 import { useScaledFont } from '../utils/accessibility';
 import { useTranslation } from 'react-i18next';
@@ -30,24 +30,34 @@ export const HomeScreen = () => {
   const [analytics, setAnalytics] = React.useState<any>(null);
   const [loadingAnalytics, setLoadingAnalytics] = React.useState(true);
   const [schemes, setSchemes] = React.useState<any[]>([]);
+  const [isRefreshing, setIsRefreshing] = React.useState(false);
 
-  React.useEffect(() => {
-    getSchemes()
-      .then(res => {
-        const list = res.data || res;
-        setSchemes(Array.isArray(list) ? list : []);
-      })
-      .catch(console.error);
+  const loadData = React.useCallback(async () => {
+    try {
+      const schemesRes = await getSchemes();
+      const list = schemesRes.data || schemesRes;
+      setSchemes(Array.isArray(list) ? list : []);
 
-    if (AppUserIdentity) {
-      getUserAnalytics()
-        .then(setAnalytics)
-        .catch(console.error)
-        .finally(() => setLoadingAnalytics(false));
-    } else {
+      if (AppUserIdentity) {
+        const analyticsData = await getUserAnalytics();
+        setAnalytics(analyticsData);
+      }
+    } catch (error) {
+      console.error('HomeScreen loadData error:', error);
+    } finally {
       setLoadingAnalytics(false);
+      setIsRefreshing(false);
     }
   }, [AppUserIdentity]);
+
+  React.useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const onRefresh = () => {
+    setIsRefreshing(true);
+    loadData();
+  };
 
   // Use mock user if guest or placeholder
   const ActiveUserProfile = AppUserIdentity || MOCK_USER;
@@ -76,10 +86,10 @@ export const HomeScreen = () => {
   }
 
   const DashboardFeatures: FeatureCardData[] = [
-    { id: 'skills', EnglishTitle: 'Learn Skills', HindiTitle: 'कौशल सीखें', MarathiTitle: 'कौशल्य शिका', icon: 'book-outline', color: '#8B5CF6', DisplayImage: require('../../assets/images/skills.png'), NavigationTarget: 'Skills' },
-    { id: 'business', EnglishTitle: 'Start Business', HindiTitle: 'व्यवसाय शुरू करें', MarathiTitle: 'व्यवसाय सुरू करा', icon: 'briefcase-outline', color: '#F5A623', DisplayImage: require('../../assets/images/business.png'), NavigationTarget: 'Business' },
-    { id: 'health', EnglishTitle: 'Health & hygiene', HindiTitle: 'स्वास्थ्य और स्वच्छता', MarathiTitle: 'आरोग्य आणि स्वच्छता', icon: 'heart-outline', color: '#FF6B6B', DisplayImage: require('../../assets/images/health.png'), NavigationTarget: 'Health' },
-    { id: 'community', EnglishTitle: 'Community', HindiTitle: 'समाज', MarathiTitle: 'समुदाय', icon: 'people-outline', color: '#2DB67D', DisplayImage: require('../../assets/images/community.png'), NavigationTarget: 'Community' },
+    { id: 'skills', EnglishTitle: 'Learn Skills', HindiTitle: 'कौशल सीखें', MarathiTitle: 'कौशल्य शिका', icon: 'book-outline', color: '#8B5CF6', DisplayImage: require('../../assets/images/skills.jpg'), NavigationTarget: 'Skills' },
+    { id: 'business', EnglishTitle: 'Start Business', HindiTitle: 'व्यवसाय शुरू करें', MarathiTitle: 'व्यवसाय सुरू करा', icon: 'briefcase-outline', color: '#F5A623', DisplayImage: require('../../assets/images/business.jpg'), NavigationTarget: 'Business' },
+    { id: 'health', EnglishTitle: 'Health & hygiene', HindiTitle: 'स्वास्थ्य और स्वच्छता', MarathiTitle: 'आरोग्य आणि स्वच्छता', icon: 'heart-outline', color: '#FF6B6B', DisplayImage: require('../../assets/images/health.jpg'), NavigationTarget: 'Health' },
+    { id: 'community', EnglishTitle: 'Community', HindiTitle: 'समाज', MarathiTitle: 'समुदाय', icon: 'people-outline', color: '#2DB67D', DisplayImage: require('../../assets/images/community.jpg'), NavigationTarget: 'Community' },
   ];
 
   const FeatureCardComponent = ({ EnglishTitle, HindiTitle, MarathiTitle, DisplayImage, NavigationTarget }: { EnglishTitle: string, HindiTitle: string, MarathiTitle: string, DisplayImage: ImageSourcePropType, NavigationTarget: string }) => (
@@ -126,7 +136,7 @@ export const HomeScreen = () => {
         <Text style={styles.bannerSub}>{AppTranslations('onboarding1Desc')}</Text>
       </View>
       <Image
-        source={require('../../assets/images/profile.png')}
+        source={ActiveUserProfile.profile?.avatarUrl ? { uri: ActiveUserProfile.profile.avatarUrl } : require('../../assets/images/profile.jpg')}
         style={styles.bannerImage}
         resizeMode="cover"
         accessible={true}
@@ -138,7 +148,13 @@ export const HomeScreen = () => {
 
   return (
     <View style={styles.container}>
-      <CustomHeader EnglishTitle="Sakhi" HindiTitle="सखी" ShowBackButton={false} />
+      <CustomHeader 
+        EnglishTitle="Sakhi" 
+        HindiTitle="सखी" 
+        MarathiTitle="सखी" 
+        ShowBackButton={false} 
+        onRefresh={onRefresh}
+      />
       {isOnline === false && (
         <View style={{ backgroundColor: '#FFC107', padding: 8, alignItems: 'center' }}>
           <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 13 }}>
@@ -146,7 +162,13 @@ export const HomeScreen = () => {
           </Text>
         </View>
       )}
-      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+      <ScrollView 
+        style={styles.container} 
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} colors={[Colors.primary]} />
+        }
+      >
         <WelcomeBanner />
 
         <View style={styles.content}>

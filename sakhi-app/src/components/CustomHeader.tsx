@@ -17,9 +17,10 @@ interface CustomHeaderProps {
   HindiTitle: string;
   MarathiTitle?: string;
   ShowBackButton?: boolean;
+  onRefresh?: () => void;
 }
 
-export const CustomHeader = ({ EnglishTitle, HindiTitle, MarathiTitle, ShowBackButton }: CustomHeaderProps) => {
+export const CustomHeader = ({ EnglishTitle, HindiTitle, MarathiTitle, ShowBackButton, onRefresh }: CustomHeaderProps) => {
   const appNavigation = useNavigation();
   const canGoBack = appNavigation.canGoBack();
   const shouldShowBack = ShowBackButton !== undefined ? ShowBackButton : canGoBack;
@@ -100,6 +101,17 @@ export const CustomHeader = ({ EnglishTitle, HindiTitle, MarathiTitle, ShowBackB
         </View>
 
         <View style={styles.rightButtonGroup}>
+          {onRefresh && (
+            <TouchableOpacity
+              style={styles.iconButton}
+              onPress={onRefresh}
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel="Refresh / ताज़ा करें"
+            >
+              <Ionicons name="refresh-outline" size={24} color={Colors.textPrimary} />
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
             style={styles.iconButton}
             onPress={() => setShowNotifications(true)}

@@ -52,7 +52,7 @@ export const CertificateViewScreen = () => {
     <Card style={styles.certCard}>
       <View style={styles.certTop}>
         <View style={styles.logoCircle}>
-          <Image source={require('../../assets/images/logo.png')} style={styles.logo} resizeMode="contain" />
+          <Image source={require('../../assets/images/logo.jpg')} style={styles.logo} resizeMode="contain" />
         </View>
         <Ionicons name="ribbon" size={40} color={Colors.primary} />
       </View>

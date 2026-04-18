@@ -31,7 +31,7 @@ export const MOCK_COURSES = [
     titleEn: 'Basic Stitching', titleHi: 'बुनियादी सिलाई', titleMr: 'मूलभूत शिलाई',
     description_en: 'Learn basic hand and machine stitching techniques', description_hi: 'बुनियादी हाथ और मशीन सिलाई तकनीक सीखें', description_mr: 'मूलभूत हाथ आणि मशीन शिलाई तंत्र शिका',
     descriptionEn: 'Learn basic hand and machine stitching techniques', descriptionHi: 'बुनियादी हाथ और मशीन सिलाई तकनीक सीखें', descriptionMr: 'मूलभूत हाथ आणि मशीन शिलाई तंत्र शिका',
-    thumbnail_url: require('../../assets/images/course_tailoring.png'), thumbnailUrl: require('../../assets/images/course_tailoring.png'),
+    thumbnail_url: require('../../assets/images/course_tailoring.jpg'), thumbnailUrl: require('../../assets/images/course_tailoring.jpg'),
     duration: '2h 30m', lessons: 5, enrolled: true, progress: 100, certified: true,
   },
   {
@@ -40,7 +40,7 @@ export const MOCK_COURSES = [
     titleEn: 'Blouse & Salwar Making', titleHi: 'ब्लाउज और सलवार बनाना', titleMr: 'ब्लाउज आणि सलवार बनवणे',
     description_en: 'Design and stitch traditional Indian outfits', description_hi: 'पारंपरिक भारतीय पोशाक डिज़ाइन करें और सिलें', description_mr: 'पारंपरिक भारतीय पोशाख डिझाइन करा आणि शिवा',
     descriptionEn: 'Design and stitch traditional Indian outfits', descriptionHi: 'पारंपरिक भारतीय पोशाक डिज़ाइन करें और सिलें', descriptionMr: 'पारंपरिक भारतीय पोशाख डिझाइन करा आणि शिवा',
-    thumbnail_url: require('../../assets/images/course_tailoring.png'), thumbnailUrl: require('../../assets/images/course_tailoring.png'),
+    thumbnail_url: require('../../assets/images/course_tailoring.jpg'), thumbnailUrl: require('../../assets/images/course_tailoring.jpg'),
     duration: '3h 15m', lessons: 7, enrolled: true, progress: 60, certified: false,
   },
   {
@@ -49,7 +49,7 @@ export const MOCK_COURSES = [
     titleEn: 'Mehendi (Henna) Art', titleHi: 'मेहंदी कला', titleMr: 'मेहंदी कला',
     description_en: 'Traditional and modern henna design techniques', description_hi: 'पारंपरिक और आधुनिक मेहंदी डिज़ाइन तकनीकें', description_mr: 'पारंपरिक आणि आधुनिक मेहंदी डिझाइन तंत्र',
     descriptionEn: 'Traditional and modern henna design techniques', descriptionHi: 'पारंपरिक और आधुनिक मेहंदी डिज़ाइन तकनीकें', descriptionMr: 'पारंपरिक आणि आधुनिक मेहंदी डिझाइन तंत्र',
-    thumbnail_url: require('../../assets/images/course_mehendi.png'), thumbnailUrl: require('../../assets/images/course_mehendi.png'),
+    thumbnail_url: require('../../assets/images/course_mehendi.jpg'), thumbnailUrl: require('../../assets/images/course_mehendi.jpg'),
     duration: '1h 45m', lessons: 4, enrolled: false, progress: 0, certified: false,
   },
   {
@@ -58,7 +58,7 @@ export const MOCK_COURSES = [
     titleEn: 'Pickle Making', titleHi: 'अचार बनाना', titleMr: 'लोणचे बनवणे',
     description_en: 'Make and sell homemade pickles and preserves', description_hi: 'घर पर अचार और संरक्षित खाद्य पदार्थ बनाएं और बेचें', description_mr: 'घरी लोणचे आणि संरक्षित पदार्थ बनवा आणि विका',
     descriptionEn: 'Make and sell homemade pickles and preserves', descriptionHi: 'घर पर अचार और संरक्षित खाद्य पदार्थ बनाएं और बेचें', descriptionMr: 'घरी लोणचे आणि संरक्षित पदार्थ बनवा आणि विका',
-    thumbnail_url: require('../../assets/images/course_pickle.png'), thumbnailUrl: require('../../assets/images/course_pickle.png'),
+    thumbnail_url: require('../../assets/images/course_pickle.jpg'), thumbnailUrl: require('../../assets/images/course_pickle.jpg'),
     duration: '1h 30m', lessons: 3, enrolled: true, progress: 100, certified: true,
   },
   {
@@ -86,9 +86,9 @@ export const MOCK_QUIZ = [
 ];
 
 export const MOCK_PRODUCTS = [
-  { id: 'p1', seller_id: 'u2', seller_name: 'Sunita Devi', seller_location: 'Nagpur', category: 'Tailoring', name_en: 'Handmade Kurti Set', name_hi: 'हस्तनिर्मित कुर्ती सेट', price: 450, description: 'Beautiful hand-stitched kurti with matching dupatta', images: [require('../../assets/images/course_tailoring.png')], is_mine: false },
-  { id: 'p2', seller_id: 'u2', seller_name: 'Meera Joshi', seller_location: 'Satara', category: 'Food Processing', name_en: 'Mixed Pickle (500g)', name_hi: 'मिश्रित अचार (500g)', price: 120, description: 'Homemade mixed vegetable pickle, no preservatives', images: [require('../../assets/images/course_pickle.png')], is_mine: false },
-  { id: 'p3', seller_id: '1', seller_name: 'Priya Sharma', seller_location: 'Pune Rural', category: 'Beauty', name_en: 'Mehendi Cones (Pack of 10)', name_hi: 'मेहंदी कोन (10 का पैक)', price: 80, description: 'Natural henna cones, ready to use', images: [require('../../assets/images/course_mehendi.png')], is_mine: true },
+  { id: 'p1', seller_id: 'u2', seller_name: 'Sunita Devi', seller_location: 'Nagpur', category: 'Tailoring', name_en: 'Handmade Kurti Set', name_hi: 'हस्तनिर्मित कुर्ती सेट', price: 450, description: 'Beautiful hand-stitched kurti with matching dupatta', images: [require('../../assets/images/course_tailoring.jpg')], is_mine: false },
+  { id: 'p2', seller_id: 'u2', seller_name: 'Meera Joshi', seller_location: 'Satara', category: 'Food Processing', name_en: 'Mixed Pickle (500g)', name_hi: 'मिश्रित अचार (500g)', price: 120, description: 'Homemade mixed vegetable pickle, no preservatives', images: [require('../../assets/images/course_pickle.jpg')], is_mine: false },
+  { id: 'p3', seller_id: '1', seller_name: 'Priya Sharma', seller_location: 'Pune Rural', category: 'Beauty', name_en: 'Mehendi Cones (Pack of 10)', name_hi: 'मेहंदी कोन (10 का पैक)', price: 80, description: 'Natural henna cones, ready to use', images: [require('../../assets/images/course_mehendi.jpg')], is_mine: true },
   { id: 'p4', seller_id: '1', seller_name: 'Priya Sharma', seller_location: 'Pune Rural', category: 'Food Processing', name_en: 'Ghee (500ml)', name_hi: 'घी (500ml)', price: 280, description: 'Pure desi cow ghee, made at home', images: ['https://images.unsplash.com/photo-1589927986089-35812388d1f4?auto=format&fit=crop&w=400&q=80'], is_mine: true },
 ];
 

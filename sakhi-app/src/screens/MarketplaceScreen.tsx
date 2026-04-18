@@ -104,7 +104,12 @@ export const MarketplaceScreen = () => {
 
   return (
     <View style={styles.container}>
-      <CustomHeader EnglishTitle="Marketplace" HindiTitle="बाजार" MarathiTitle="मार्केटप्लेस" />
+      <CustomHeader 
+        EnglishTitle="Marketplace" 
+        HindiTitle="बाजार" 
+        MarathiTitle="मार्केटप्लेस" 
+        onRefresh={handleRefresh}
+      />
 
       <FlatList
         data={Products}

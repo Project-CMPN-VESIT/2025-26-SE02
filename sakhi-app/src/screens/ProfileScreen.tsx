@@ -135,7 +135,7 @@ export const ProfileScreen = () => {
 
           <View style={styles.profileInfoOverlay}>
             <Image
-              source={profilePic ? { uri: profilePic } : require('../../assets/images/profile.png')}
+              source={profilePic ? { uri: profilePic } : require('../../assets/images/profile.jpg')}
               style={styles.avatar}
             />
             <Text style={styles.userNameText}>{ActiveUserProfile.profile?.fullName || 'Sakhi'}</Text>

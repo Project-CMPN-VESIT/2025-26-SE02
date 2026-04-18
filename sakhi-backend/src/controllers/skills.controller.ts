@@ -334,6 +334,7 @@ export const getMyCertificates = async (req: AuthRequest, res: Response): Promis
 
     const certificates = await prisma.certificate.findMany({
       where: { userId },
+      include: { user: { include: { profile: true } } },
       orderBy: { issuedAt: 'desc' },
     });
     res.json(certificates);

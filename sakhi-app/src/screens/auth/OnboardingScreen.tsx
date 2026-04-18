@@ -17,7 +17,7 @@ const slides = [
     titleHi: 'खुद को सशक्त बनाएं',
     desc: 'Learn new skills, start a business, and become financially independent.',
     descHi: 'नए कौशल सीखें, व्यवसाय शुरू करें, और आर्थिक रूप से स्वतंत्र बनें।',
-    image: require('../../../assets/images/ob_empower.png'),
+    image: require('../../../assets/images/ob_empower.jpg'),
     gradient: ['#FF6F61', '#FEAC5E'], 
   },
   {
@@ -26,7 +26,7 @@ const slides = [
     titleHi: 'सीखें और बढ़ें',
     desc: 'Access free courses on crafts, digital skills, and more from your phone.',
     descHi: 'अपने फोन से शिल्प, डिजिटल कौशल और बहुत कुछ पर मुफ्त कोर्स प्राप्त करें।',
-    image: require('../../../assets/images/ob_learning.png'),
+    image: require('../../../assets/images/ob_learning.jpg'),
     gradient: ['#4ECDC4', '#556270'],
   },
   {
@@ -35,7 +35,7 @@ const slides = [
     titleHi: 'समुदाय से जुड़ें',
     desc: 'Connect with thousands of women, share experiences, and support each other.',
     descHi: 'हज़ारों महिलाओं से जुड़ें, अनुभव साझा करें, और एक-दूसरे का समर्थन करें।',
-    image: require('../../../assets/images/ob_community.png'),
+    image: require('../../../assets/images/ob_community.jpg'),
     gradient: ['#6A11CB', '#2575FC'],
   },
 ];

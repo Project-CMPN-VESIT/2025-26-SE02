@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput,
-  KeyboardAvoidingView, Platform, Modal, Image, ActivityIndicator, Share, Alert
+  KeyboardAvoidingView, Platform, Modal, Image, ActivityIndicator, Share, Alert, RefreshControl
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Colors } from '../constants/colors';
@@ -40,6 +40,7 @@ export const CommunityScreen = () => {
   const [HasMore, setHasMore] = useState(true);
   const [IsLoading, setIsLoading] = useState(true);
   const [IsLoadingMore, setIsLoadingMore] = useState(false);
+  const [IsRefreshing, setIsRefreshing] = useState(false);
 
   const [LikedPostIds, setLikedPostIds] = useState<Set<string>>(new Set());
   const [ActiveCommentingPostId, setActiveCommentingPostId] = useState<string | null>(null);
@@ -50,7 +51,8 @@ export const CommunityScreen = () => {
 
   const fetchPosts = useCallback(async (pageNum: number, append = false) => {
     try {
-      if (pageNum === 1) setIsLoading(true);
+      if (pageNum === 1 && !IsRefreshing) setIsLoading(true);
+      else if (pageNum === 1 && IsRefreshing) {} // Don't show overlay loader when refreshing
       else setIsLoadingMore(true);
 
       const result = await getPosts(pageNum, 20);
@@ -64,8 +66,14 @@ export const CommunityScreen = () => {
     } finally {
       setIsLoading(false);
       setIsLoadingMore(false);
+      setIsRefreshing(false);
     }
-  }, []);
+  }, [IsRefreshing]);
+
+  const onRefresh = useCallback(() => {
+    setIsRefreshing(true);
+    fetchPosts(1, false);
+  }, [fetchPosts]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -191,7 +199,7 @@ export const CommunityScreen = () => {
       <Card style={styles.postCard}>
         <View style={styles.postHeader}>
           <Image
-            source={avatarUrl ? { uri: avatarUrl } : require('../../assets/images/profile.png')}
+            source={avatarUrl ? { uri: avatarUrl } : require('../../assets/images/profile.jpg')}
             style={styles.postAvatar}
           />
           <View style={styles.headerText}>
@@ -252,7 +260,12 @@ export const CommunityScreen = () => {
 
   return (
     <View style={styles.container}>
-      <CustomHeader EnglishTitle="Community" HindiTitle="समाज" MarathiTitle="समुदाय" />
+      <CustomHeader 
+        EnglishTitle="Community" 
+        HindiTitle="समाज" 
+        MarathiTitle="समुदाय" 
+        onRefresh={onRefresh}
+      />
 
       {IsLoading ? (
         <View style={styles.center}>
@@ -266,7 +279,10 @@ export const CommunityScreen = () => {
           ListHeaderComponent={
             <Card style={styles.shareCard}>
               <View style={styles.shareRow}>
-                <Image source={require('../../assets/images/profile.png')} style={styles.postAvatar} />
+                <Image 
+                  source={user?.profile?.avatarUrl ? { uri: user.profile.avatarUrl } : require('../../assets/images/profile.jpg')} 
+                  style={styles.postAvatar} 
+                />
                 <TouchableOpacity
                   style={styles.inputBox}
                   onPress={() => setCreatePostModalVisibility(true)}
@@ -282,6 +298,9 @@ export const CommunityScreen = () => {
           showsVerticalScrollIndicator={false}
           onEndReached={handleLoadMore}
           onEndReachedThreshold={0.4}
+          refreshControl={
+            <RefreshControl refreshing={IsRefreshing} onRefresh={onRefresh} colors={[Colors.primary]} />
+          }
           ListFooterComponent={
             IsLoadingMore ? <ActivityIndicator style={{ padding: 20 }} color={Colors.primary} /> : null
           }
@@ -318,7 +337,7 @@ export const CommunityScreen = () => {
               renderItem={({ item }) => (
                 <View style={styles.fullComment}>
                   <Image
-                    source={item.user?.profile?.avatarUrl ? { uri: item.user.profile.avatarUrl } : require('../../assets/images/profile.png')}
+                    source={item.user?.profile?.avatarUrl ? { uri: item.user.profile.avatarUrl } : require('../../assets/images/profile.jpg')}
                     style={styles.avatar}
                   />
                   <View style={styles.commentTextContainer}>
