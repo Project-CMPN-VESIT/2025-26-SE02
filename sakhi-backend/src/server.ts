@@ -60,6 +60,11 @@ const generalLimiter = rateLimit({
 app.use('/api/v1/auth', authLimiter);
 app.use('/api/', generalLimiter);
 
+// Root route
+app.get('/', (_req: Request, res: Response) => {
+  res.send('<h1>Sakhi App API</h1><p>The backend is running successfully. Access API at <code>/api/v1</code></p>');
+});
+
 // ─── Routes ───────────────────────────────────────────────────────────────────
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);
