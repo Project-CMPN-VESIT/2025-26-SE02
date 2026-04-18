@@ -4,7 +4,7 @@ import path from 'path';
 // Initialize Firebase Admin — fail fast on startup rather than at runtime
 if (!admin.apps.length) {
   try {
-    const serviceAccountPath = path.resolve(process.cwd(), 'firebase-service-account.json');
+    const serviceAccountPath = process.env.FIREBASE_SERVICE_ACCOUNT_PATH || path.resolve(process.cwd(), 'firebase-service-account.json');
     admin.initializeApp({
       credential: admin.credential.cert(serviceAccountPath),
     });
