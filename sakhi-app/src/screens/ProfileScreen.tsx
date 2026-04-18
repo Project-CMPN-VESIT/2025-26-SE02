@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions, Image,
-  Modal, TextInput, SafeAreaView, KeyboardAvoidingView, Platform,
+  Modal, TextInput, SafeAreaView, KeyboardAvoidingView, Platform, ActivityIndicator, Alert
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +18,7 @@ import { CustomHeader } from '../components/CustomHeader';
 import { useScaledFont } from '../utils/accessibility';
 import * as ImagePicker from 'expo-image-picker';
 import { getMyEnrolledCourses } from '../services/skills.service';
+import { updateMe, updateAvatar } from '../services/user.service';
 
 const { width } = Dimensions.get('window');
 const PHONE_REGEX = /^[6-9]\d{9}$/;
@@ -42,6 +43,8 @@ export const ProfileScreen = () => {
   const [pinError, setPinError] = useState('');
   const [enrolledCourses, setEnrolledCourses] = useState<any[]>([]);
   const [loadingCourses, setLoadingCourses] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const { refreshUser } = useAuthStore();
 
   React.useEffect(() => {
     if (user && user.id !== 'guest') {
@@ -100,13 +103,34 @@ export const ProfileScreen = () => {
     setEditModalVisible(true);
   };
 
-  const handleSaveProfile = () => {
+  const handleSaveProfile = async () => {
     validateName(editName);
     validatePhone(editPhone);
     validatePin(editPin);
     if (!isEditFormValid) return;
-    setProfilePic(editProfilePic);
-    setEditModalVisible(false);
+
+    try {
+      setIsSaving(true);
+      
+      // 1. Update Profile (Name)
+      await updateMe({ fullName: editName });
+
+      // 2. Update Avatar if changed
+      if (editProfilePic && editProfilePic !== ActiveUserProfile.profile?.avatarUrl) {
+        await updateAvatar(editProfilePic);
+      }
+
+      // 3. Refresh user state from backend
+      await refreshUser();
+      
+      setEditModalVisible(false);
+      Alert.alert('Success', 'Profile updated successfully! / प्रोफाइल सफलतापूर्वक अपडेट हो गई!');
+    } catch (error) {
+      console.error('Update profile error:', error);
+      Alert.alert('Error', 'Failed to update profile. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const NavigationTabButton = ({ id, label }: { id: 'skills' | 'products' | 'settings', label: string }) => (
@@ -341,11 +365,15 @@ export const ProfileScreen = () => {
             {pinError ? <Text style={styles.errorText}>{pinError}</Text> : null}
 
             <TouchableOpacity
-              style={[styles.saveBtn, !isEditFormValid && styles.disabledBtn]}
+              style={[styles.saveBtn, (!isEditFormValid || isSaving) && styles.disabledBtn]}
               onPress={handleSaveProfile}
-              disabled={!isEditFormValid}
+              disabled={!isEditFormValid || isSaving}
             >
-              <Text style={styles.saveBtnText}>{AppTranslations('save')}</Text>
+              {isSaving ? (
+                <ActivityIndicator color={Colors.white} />
+              ) : (
+                <Text style={styles.saveBtnText}>{AppTranslations('save')}</Text>
+              )}
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>

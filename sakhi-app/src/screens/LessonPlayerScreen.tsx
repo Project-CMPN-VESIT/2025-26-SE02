@@ -19,9 +19,20 @@ import { MultilingualText } from '../components/MultilingualText';
 const getOptimizedVideoUrl = (url: string) => {
   if (!url) return '';
   let optimizedUrl = url;
+  
+  // Handle HTTP to HTTPS
   if (optimizedUrl.startsWith('http://') && !optimizedUrl.includes('localhost') && !optimizedUrl.includes('192.168')) {
     optimizedUrl = optimizedUrl.replace('http://', 'https://');
   }
+
+  // Properly encode the URL to handle non-ASCII characters (like Hindi text in Cloudinary URLs)
+  try {
+    // decodeURI first to prevent double encoding if it's already partially encoded
+    optimizedUrl = encodeURI(decodeURI(optimizedUrl));
+  } catch (e) {
+    // Fallback if encoding fails
+  }
+
   return optimizedUrl;
 };
 

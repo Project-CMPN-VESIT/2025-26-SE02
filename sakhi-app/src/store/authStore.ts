@@ -37,6 +37,7 @@ interface AuthState {
   setLoading: (v: boolean) => void;
   initialize: () => Promise<void>;
   updateUserRole: (role: User['role']) => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -106,6 +107,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const updatedUser = { ...user, role };
       await AsyncStorage.setItem('userData', JSON.stringify(updatedUser));
       set({ user: updatedUser });
+    }
+  },
+
+  refreshUser: async () => {
+    try {
+      const response = await api.get('/users/me');
+      const user = response.data;
+      await AsyncStorage.setItem('userData', JSON.stringify(user));
+      set({ user });
+    } catch (error) {
+      console.error('Auth refreshUser error:', error);
     }
   },
 

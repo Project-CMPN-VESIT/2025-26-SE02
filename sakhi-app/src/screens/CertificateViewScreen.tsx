@@ -15,6 +15,7 @@ const { width } = Dimensions.get('window');
 export const CertificateViewScreen = () => {
   const scaledFont = useScaledFont();
   const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
+  const { user: currentUser } = useAuthStore();
   
   const [certificates, setCertificates] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -59,7 +60,9 @@ export const CertificateViewScreen = () => {
 
       <View style={styles.certBody}>
         <Text style={styles.certLabel}>Certificate of Completion</Text>
-        <Text style={styles.userName}>{item.user?.profile?.fullName || 'Sakhi User'}</Text>
+        <Text style={styles.userName}>
+          {item.user?.profile?.fullName || currentUser?.profile?.fullName || 'Sakhi User'}
+        </Text>
         <View style={styles.divider} />
         <Text style={styles.courseName}>{item.courseName}</Text>
         <Text style={styles.date}>Issued on: {new Date(item.issuedAt).toLocaleDateString()}</Text>

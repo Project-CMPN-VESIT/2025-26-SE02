@@ -10,8 +10,25 @@ export const updateMe = async (data: any) => {
   return response.data;
 };
 
-export const updateAvatar = async (avatarUrl: string) => {
-  const response = await api.post('/users/me/avatar', { avatarUrl });
+export const updateAvatar = async (uri: string) => {
+  const formData = new FormData();
+  
+  // Create a file object from the URI
+  const filename = uri.split('/').pop() || 'avatar.jpg';
+  const match = /\.(\w+)$/.exec(filename);
+  const type = match ? `image/${match[1]}` : `image`;
+
+  formData.append('avatar', {
+    uri,
+    name: filename,
+    type,
+  } as any);
+
+  const response = await api.post('/users/me/avatar', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
   return response.data;
 };
 
