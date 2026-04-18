@@ -6,6 +6,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import en from './locales/en.json';
 // @ts-ignore
 import hi from './locales/hi.json';
+// @ts-ignore
+import mr from './locales/mr.json';
 
 const LANGUAGE_KEY = 'sakhi_language';
 
@@ -20,7 +22,8 @@ const getStoredLanguage = async (): Promise<string> => {
 i18n.use(initReactI18next).init({
   resources: { 
     en: { translation: en }, 
-    hi: { translation: hi } 
+    hi: { translation: hi },
+    mr: { translation: mr }
   },
   lng: 'en',
   fallbackLng: 'en',
@@ -28,7 +31,7 @@ i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 });
 
-export const changeLanguage = async (lang: 'en' | 'hi') => {
+export const changeLanguage = async (lang: 'en' | 'hi' | 'mr') => {
   await AsyncStorage.setItem(LANGUAGE_KEY, lang);
   i18n.changeLanguage(lang);
 };

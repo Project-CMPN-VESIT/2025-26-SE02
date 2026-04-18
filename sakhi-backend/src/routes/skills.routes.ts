@@ -8,6 +8,7 @@ import {
   completeLesson,
   submitQuiz,
   getMyCertificates,
+  getMyEnrolledCourses,
 } from '../controllers/skills.controller';
 import { protect } from '../middleware/auth.middleware';
 
@@ -20,6 +21,7 @@ router.get('/certificates/me', protect, getMyCertificates);
 router.get('/categories', protect, getCategories);
 
 // Courses
+router.get('/courses/enrolled', protect, getMyEnrolledCourses);
 router.get('/courses', protect, getCourses);
 router.get('/courses/:id', protect, getCourseById);
 router.post('/courses/:id/enroll', protect, enrollCourse);

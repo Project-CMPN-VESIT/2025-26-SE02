@@ -4,7 +4,10 @@ export interface Product {
   id: string;
   nameEn: string;
   nameHi: string;
-  description: string;
+  nameMr: string;
+  descriptionEn: string;
+  descriptionHi: string;
+  descriptionMr: string;
   price: number;
   imageUrl: string | null;
   imagePublicId: string | null;

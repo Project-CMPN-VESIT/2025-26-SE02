@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, ActivityIndicator } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import * as FileSystem from 'expo-file-system';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -9,10 +10,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { CustomHeader } from '../components/CustomHeader';
 import { Video, ResizeMode, Audio, AVPlaybackStatusSuccess } from 'expo-av';
-import { getCourseById } from '../services/skills.service';
+import { getCourseById, completeLesson } from '../services/skills.service';
 import { useScaledFont } from '../utils/accessibility';
 import { QuizModal } from '../components/QuizModal';
-import { BilingualText } from '../components/BilingualText';
+import { MultilingualText } from '../components/MultilingualText';
 
 
 const getOptimizedVideoUrl = (url: string) => {
@@ -27,6 +28,7 @@ const getOptimizedVideoUrl = (url: string) => {
 export const LessonPlayerScreen = () => {
   const scaledFont = useScaledFont();
   const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
+  const { t: AppTranslations, i18n } = useTranslation();
   const navigation = useNavigation<any>();
   const route = useRoute();
   const { course: initialCourse } = route.params as { course: any };
@@ -60,6 +62,8 @@ export const LessonPlayerScreen = () => {
         } else if (fullCourse.videoUrl) {
           setActiveLesson({
             titleEn: 'Introduction',
+            titleHi: 'परिचय',
+            titleMr: 'प्रस्तावना',
             videoUrl: fullCourse.videoUrl
           });
         }
@@ -69,7 +73,12 @@ export const LessonPlayerScreen = () => {
         if (initialCourse.lessons?.length > 0) {
           setActiveLesson(initialCourse.lessons[0]);
         } else if (initialCourse.videoUrl) {
-          setActiveLesson({ titleEn: 'Introduction', videoUrl: initialCourse.videoUrl });
+          setActiveLesson({ 
+            titleEn: 'Introduction', 
+            titleHi: 'परिचय', 
+            titleMr: 'प्रस्तावना', 
+            videoUrl: initialCourse.videoUrl 
+          });
         }
       } finally {
         setIsLoading(false);
@@ -121,6 +130,14 @@ export const LessonPlayerScreen = () => {
     if (status.isLoaded && !status.isBuffering && status.didJustFinish) {
       if (ActiveLesson?.quiz) {
         setShowQuiz(true);
+      } else if (ActiveLesson?.id) {
+        // Mark lesson as complete automatically if no quiz
+        completeLesson(ActiveLesson.id)
+          .then(() => {
+            // Refresh course to update checkmarks/progress
+            getCourseById(ActiveCourse.id).then(setActiveCourse);
+          })
+          .catch(console.error);
       }
     }
   };
@@ -180,6 +197,7 @@ export const LessonPlayerScreen = () => {
       <CustomHeader
         EnglishTitle={ActiveCourse?.titleEn || ActiveCourse?.title_en || 'Lesson'}
         HindiTitle={ActiveCourse?.titleHi || ActiveCourse?.title_hi || 'पाठ'}
+        MarathiTitle={ActiveCourse?.titleMr || ActiveCourse?.title_mr || 'धडा'}
         ShowBackButton
       />
 
@@ -211,7 +229,7 @@ export const LessonPlayerScreen = () => {
              ) : (
                <>
                  <Ionicons name="videocam-off-outline" size={48} color={Colors.grey} />
-                 <Text style={{ color: '#fff', fontSize: 16, marginTop: 12 }}>No video available</Text>
+                 <Text style={{ color: '#fff', fontSize: 16, marginTop: 12 }}>{AppTranslations('noVideo')}</Text>
                </>
              )}
           </View>
@@ -221,10 +239,18 @@ export const LessonPlayerScreen = () => {
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.lessonInfo}>
           <Text style={styles.title}>
-            {ActiveLesson?.titleEn || ActiveLesson?.title_en || ActiveCourse?.titleEn || ActiveCourse?.title_en}
+            {i18n.language === 'hi'
+              ? ActiveLesson?.titleHi || ActiveLesson?.title_hi || ActiveCourse?.titleHi || ActiveCourse?.title_hi
+              : i18n.language === 'mr'
+                ? ActiveLesson?.titleMr || ActiveLesson?.title_mr || ActiveCourse?.titleMr || ActiveCourse?.title_mr
+                : ActiveLesson?.titleEn || ActiveLesson?.title_en || ActiveCourse?.titleEn || ActiveCourse?.title_en}
           </Text>
           <Text style={styles.description}>
-            {ActiveLesson?.contentEn || ActiveLesson?.content_en || ActiveCourse?.descriptionEn || ActiveCourse?.description_en}
+            {i18n.language === 'hi'
+              ? ActiveLesson?.contentHi || ActiveLesson?.content_hi || ActiveCourse?.descriptionHi || ActiveCourse?.description_hi
+              : i18n.language === 'mr'
+                ? ActiveLesson?.contentMr || ActiveLesson?.content_mr || ActiveCourse?.descriptionMr || ActiveCourse?.description_mr
+                : ActiveLesson?.contentEn || ActiveLesson?.content_en || ActiveCourse?.descriptionEn || ActiveCourse?.description_en}
           </Text>
         </View>
 
@@ -239,7 +265,7 @@ export const LessonPlayerScreen = () => {
               color={DownloadStatus === 'Downloaded' ? Colors.error : Colors.primary} 
             />
             <Text style={[styles.downloadText, DownloadStatus === 'Downloaded' && { color: Colors.error }]}>
-              {DownloadStatus === 'Downloaded' ? 'Remove Offline' : 'Watch Offline'}
+              {DownloadStatus === 'Downloaded' ? AppTranslations('removeOffline') : AppTranslations('watchOffline')}
             </Text>
           </TouchableOpacity>
 
@@ -249,7 +275,7 @@ export const LessonPlayerScreen = () => {
               onPress={() => setShowQuiz(true)}
             >
               <Ionicons name="help-circle-outline" size={20} color={Colors.white} />
-              <Text style={[styles.downloadText, { color: Colors.white, marginLeft: 8 }]}>Take Quiz</Text>
+              <Text style={[styles.downloadText, { color: Colors.white, marginLeft: 8 }]}>{AppTranslations('takeQuiz')}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -262,7 +288,7 @@ export const LessonPlayerScreen = () => {
         )}
 
         <View style={styles.lessonListContainer}>
-          <BilingualText textEn="Course Content" textHi="कोर्स की सामग्री" style={styles.listTitle} />
+          <MultilingualText textEn="Course Content" textHi="कोर्स की सामग्री" textMr="अभ्यासक्रम सामग्री" style={styles.listTitle} />
           {ActiveCourse?.lessons?.map((lesson: any, index: number) => {
             const isActive = lesson.id === ActiveLesson?.id;
             return (
@@ -271,17 +297,22 @@ export const LessonPlayerScreen = () => {
                 style={[styles.lessonItem, isActive && styles.activeLessonItem]} 
                 onPress={() => HandleLessonSelect(lesson)}
               >
-                <View style={[styles.indexBubble, isActive && styles.activeIndexBubble]}>
+                <View style={[styles.indexBubble, isActive && styles.activeIndexBubble, !isActive && lesson.lessonProgress?.length > 0 && styles.completedBubble]}>
                   {isActive ? (
                      <Ionicons name="play" size={16} color={Colors.white} />
+                  ) : lesson.lessonProgress?.length > 0 ? (
+                    <Ionicons name="checkmark" size={16} color={Colors.white} />
                   ) : (
                     <Text style={styles.indexText}>{index + 1}</Text>
                   )}
                 </View>
                 <View style={styles.lessonDetails}>
-                  <Text style={[styles.lessonTitle, isActive && styles.activeLessonTitle]}>
-                    {lesson.titleEn || lesson.title_en}
-                  </Text>
+                  <MultilingualText 
+                    textEn={lesson.titleEn || lesson.title_en} 
+                    textHi={lesson.titleHi || lesson.title_hi}
+                    textMr={lesson.titleMr || lesson.title_mr}
+                    style={isActive ? styles.activeLessonTitle : styles.lessonTitle}
+                  />
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <Ionicons name="time-outline" size={12} color={Colors.textSecondary} />
                     <Text style={styles.duration}>Lesson {index + 1}</Text>
@@ -341,6 +372,7 @@ const createStyles = (scaledFont: any) =>
     activeLessonItem: { borderWidth: 1, borderColor: Colors.primary, backgroundColor: Colors.primary + '05' },
     indexBubble: { width: 32, height: 32, borderRadius: 16, backgroundColor: Colors.lightGrey, alignItems: 'center', justifyContent: 'center', marginRight: Spacing.md },
     activeIndexBubble: { backgroundColor: Colors.primary },
+    completedBubble: { backgroundColor: Colors.success },
     indexText: { fontWeight: 'bold', color: Colors.textSecondary },
     activeIndexText: { color: Colors.white },
     lessonDetails: { flex: 1 },

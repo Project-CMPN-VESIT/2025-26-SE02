@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
 import { Card } from '../components/Card';
-import { BilingualText } from '../components/BilingualText';
+import { MultilingualText } from '../components/MultilingualText';
 import { useAuthStore } from '../store/authStore';
 import { MOCK_USER, MOCK_SCHEMES, MOCK_COURSES, MOCK_PRODUCTS } from '../data/mockData';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,6 +16,7 @@ import { useNavigation } from '@react-navigation/native';
 import { CustomHeader } from '../components/CustomHeader';
 import { ProgressBar } from '../components/ProgressBar';
 import { getUserAnalytics } from '../services/user.service';
+import { getSchemes } from '../services/info.service';
 
 export const HomeScreen = () => {
   const scaledFont = useScaledFont();
@@ -28,16 +29,28 @@ export const HomeScreen = () => {
 
   const [analytics, setAnalytics] = React.useState<any>(null);
   const [loadingAnalytics, setLoadingAnalytics] = React.useState(true);
+  const [schemes, setSchemes] = React.useState<any[]>([]);
 
   React.useEffect(() => {
-    getUserAnalytics()
-      .then(setAnalytics)
-      .catch(console.error)
-      .finally(() => setLoadingAnalytics(false));
-  }, []);
+    getSchemes()
+      .then(res => {
+        const list = res.data || res;
+        setSchemes(Array.isArray(list) ? list : []);
+      })
+      .catch(console.error);
+
+    if (AppUserIdentity) {
+      getUserAnalytics()
+        .then(setAnalytics)
+        .catch(console.error)
+        .finally(() => setLoadingAnalytics(false));
+    } else {
+      setLoadingAnalytics(false);
+    }
+  }, [AppUserIdentity]);
 
   // Use mock user if guest or placeholder
-  const ActiveUserProfile = AppUserIdentity?.id === 'guest' ? MOCK_USER : AppUserIdentity || MOCK_USER;
+  const ActiveUserProfile = AppUserIdentity || MOCK_USER;
 
   const coursesCompleted = analytics?.coursesCompleted ?? 0;
   const productsListed = analytics?.totalProducts ?? 0;
@@ -55,6 +68,7 @@ export const HomeScreen = () => {
     id: string;
     EnglishTitle: string;
     HindiTitle: string;
+    MarathiTitle: string;
     icon: string;
     color: string;
     DisplayImage: ImageSourcePropType;
@@ -62,13 +76,13 @@ export const HomeScreen = () => {
   }
 
   const DashboardFeatures: FeatureCardData[] = [
-    { id: 'skills', EnglishTitle: 'Learn Skills', HindiTitle: 'कौशल सीखें', icon: 'book-outline', color: '#8B5CF6', DisplayImage: require('../../assets/images/skills.png'), NavigationTarget: 'Skills' },
-    { id: 'business', EnglishTitle: 'Start Business', HindiTitle: 'व्यवसाय शुरू करें', icon: 'briefcase-outline', color: '#F5A623', DisplayImage: require('../../assets/images/business.png'), NavigationTarget: 'Business' },
-    { id: 'health', EnglishTitle: 'Health & hygiene', HindiTitle: 'स्वास्थ्य और स्वच्छता', icon: 'heart-outline', color: '#FF6B6B', DisplayImage: require('../../assets/images/health.png'), NavigationTarget: 'Health' },
-    { id: 'community', EnglishTitle: 'Community', HindiTitle: 'समाज', icon: 'people-outline', color: '#2DB67D', DisplayImage: require('../../assets/images/community.png'), NavigationTarget: 'Community' },
+    { id: 'skills', EnglishTitle: 'Learn Skills', HindiTitle: 'कौशल सीखें', MarathiTitle: 'कौशल्य शिका', icon: 'book-outline', color: '#8B5CF6', DisplayImage: require('../../assets/images/skills.png'), NavigationTarget: 'Skills' },
+    { id: 'business', EnglishTitle: 'Start Business', HindiTitle: 'व्यवसाय शुरू करें', MarathiTitle: 'व्यवसाय सुरू करा', icon: 'briefcase-outline', color: '#F5A623', DisplayImage: require('../../assets/images/business.png'), NavigationTarget: 'Business' },
+    { id: 'health', EnglishTitle: 'Health & hygiene', HindiTitle: 'स्वास्थ्य और स्वच्छता', MarathiTitle: 'आरोग्य आणि स्वच्छता', icon: 'heart-outline', color: '#FF6B6B', DisplayImage: require('../../assets/images/health.png'), NavigationTarget: 'Health' },
+    { id: 'community', EnglishTitle: 'Community', HindiTitle: 'समाज', MarathiTitle: 'समुदाय', icon: 'people-outline', color: '#2DB67D', DisplayImage: require('../../assets/images/community.png'), NavigationTarget: 'Community' },
   ];
 
-  const FeatureCardComponent = ({ EnglishTitle, HindiTitle, DisplayImage, NavigationTarget }: { EnglishTitle: string, HindiTitle: string, DisplayImage: ImageSourcePropType, NavigationTarget: string }) => (
+  const FeatureCardComponent = ({ EnglishTitle, HindiTitle, MarathiTitle, DisplayImage, NavigationTarget }: { EnglishTitle: string, HindiTitle: string, MarathiTitle: string, DisplayImage: ImageSourcePropType, NavigationTarget: string }) => (
     <Card
       onPress={() => ScreenNavigation.navigate(NavigationTarget)}
       style={styles.featureCard}
@@ -86,11 +100,12 @@ export const HomeScreen = () => {
             colors={['transparent', 'rgba(0,0,0,0.8)']}
             style={styles.featureGradient}
           />
-          <BilingualText
+          <MultilingualText
             textEn={EnglishTitle}
             textHi={HindiTitle}
+            textMr={MarathiTitle}
             style={styles.featureTitle}
-            hiStyle={styles.featureTitleHi}
+            secondaryStyle={styles.featureTitleHi}
             showBoth
           />
         </View>
@@ -123,7 +138,7 @@ export const HomeScreen = () => {
 
   return (
     <View style={styles.container}>
-      <CustomHeader EnglishTitle="Sakhi" HindiTitle="सखी" />
+      <CustomHeader EnglishTitle="Sakhi" HindiTitle="सखी" ShowBackButton={false} />
       {isOnline === false && (
         <View style={{ backgroundColor: '#FFC107', padding: 8, alignItems: 'center' }}>
           <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 13 }}>
@@ -145,6 +160,7 @@ export const HomeScreen = () => {
                 key={feature.id}
                 EnglishTitle={feature.EnglishTitle}
                 HindiTitle={feature.HindiTitle}
+                MarathiTitle={feature.MarathiTitle}
                 DisplayImage={feature.DisplayImage}
                 NavigationTarget={feature.NavigationTarget}
               />
@@ -170,7 +186,7 @@ export const HomeScreen = () => {
               </View>
               <Text style={[styles.infoValue, DynamicInfoValue]}>{productsListed}</Text>
               <Text style={styles.infoLabel}>{AppTranslations('productsListed')}</Text>
-              <ProgressBar progress={0.4} color={Colors.secondary} style={styles.miniProgress} />
+              <ProgressBar progress={productsListed > 0 ? 0.4 : 0} color={Colors.secondary} style={styles.miniProgress} />
             </Card>
           </View>
 
@@ -187,22 +203,27 @@ export const HomeScreen = () => {
             </TouchableOpacity>
           </View>
 
-          {MOCK_SCHEMES.slice(0, 2).map((scheme) => (
-            <Card key={scheme.id} style={styles.schemeCard}>
+          {schemes.slice(0, 2).map((scheme) => (
+            <Card key={scheme.id} style={styles.schemeCard} onPress={() => ScreenNavigation.navigate('SchemeDetail', { scheme })}>
               <View style={styles.schemeContent}>
-                <View style={StyleSheet.flatten([styles.schemeIcon, { backgroundColor: scheme.color + '20' }])}>
-                  <Text style={{ fontSize: 24 }}>{scheme.icon}</Text>
+                <View style={StyleSheet.flatten([styles.schemeIcon, { backgroundColor: '#FFAD6020' }])}>
+                  <Text style={{ fontSize: 24 }}>📜</Text>
                 </View>
                 <View style={{ flex: 1, marginLeft: Spacing.md }}>
-                  <BilingualText
-                    textEn={scheme.name_en}
-                    textHi={scheme.name_hi}
+                  <MultilingualText
+                    textEn={scheme.titleEn}
+                    textHi={scheme.titleHi}
+                    textMr={scheme.titleMr}
                     style={styles.schemeName}
                     numberOfLines={1}
                   />
-                  <Text style={styles.schemeDesc} numberOfLines={2}>
-                    {AppTranslations('benefits')}: {scheme.benefit_hi}
-                  </Text>
+                  <MultilingualText
+                    textEn={scheme.descriptionEn}
+                    textHi={scheme.descriptionHi}
+                    textMr={scheme.descriptionMr}
+                    style={styles.schemeDesc}
+                    numberOfLines={2}
+                  />
                 </View>
               </View>
             </Card>

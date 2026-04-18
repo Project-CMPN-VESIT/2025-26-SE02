@@ -3,6 +3,7 @@ import {
   View, Text, StyleSheet, ScrollView,
   TouchableOpacity, SafeAreaView,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/colors';
@@ -21,11 +22,11 @@ interface AdminTile {
   params?: any;
 }
 
-const ADMIN_TILES: AdminTile[] = [
+const ADMIN_TILES: any[] = [
   {
     id: 'courses',
-    title: 'Manage Courses',
-    subtitle: 'Edit, update or add courses',
+    titleKey: 'manageCourses',
+    subtitleKey: 'coursesDesc',
     icon: 'book-outline',
     color: '#F5A623',
     screen: 'AdminManageContent',
@@ -33,8 +34,8 @@ const ADMIN_TILES: AdminTile[] = [
   },
   {
     id: 'categories',
-    title: 'Manage Categories',
-    subtitle: 'Manage skill categories',
+    titleKey: 'manageCategories',
+    subtitleKey: 'categoriesDesc',
     icon: 'grid-outline',
     color: '#50E3C2',
     screen: 'AdminManageContent',
@@ -42,8 +43,8 @@ const ADMIN_TILES: AdminTile[] = [
   },
   {
     id: 'health_cats',
-    title: 'Health Categories',
-    subtitle: 'Manage health topics',
+    titleKey: 'healthCategories',
+    subtitleKey: 'healthCatsDesc',
     icon: 'list-outline',
     color: '#10B981',
     screen: 'AdminManageContent',
@@ -51,8 +52,8 @@ const ADMIN_TILES: AdminTile[] = [
   },
   {
     id: 'health',
-    title: 'Health Articles',
-    subtitle: 'Manage health content',
+    titleKey: 'healthArticles',
+    subtitleKey: 'healthArticlesDesc',
     icon: 'heart-outline',
     color: '#FF6B6B',
     screen: 'AdminManageContent',
@@ -60,8 +61,8 @@ const ADMIN_TILES: AdminTile[] = [
   },
   {
     id: 'schemes',
-    title: 'Gov Schemes',
-    subtitle: 'Manage govt schemes',
+    titleKey: 'govSchemes',
+    subtitleKey: 'schemesDesc',
     icon: 'document-text-outline',
     color: '#06B6D4',
     screen: 'AdminManageContent',
@@ -69,16 +70,16 @@ const ADMIN_TILES: AdminTile[] = [
   },
   {
     id: 'users',
-    title: 'Users',
-    subtitle: 'Manage user roles',
+    titleKey: 'manageUsers',
+    subtitleKey: 'usersDesc',
     icon: 'people-outline',
     color: '#EC4899',
     screen: 'AdminManageUsers',
   },
   {
     id: 'seller_approvals',
-    title: 'Seller Approvals',
-    subtitle: 'Review business apps',
+    titleKey: 'sellerApprovals',
+    subtitleKey: 'approvalsDesc',
     icon: 'briefcase-outline',
     color: '#8B5CF6',
     screen: 'AdminSellerApprovals',
@@ -87,6 +88,7 @@ const ADMIN_TILES: AdminTile[] = [
 
 export const AdminDashboardScreen = () => {
   const navigation = useNavigation<any>();
+  const { t: AppTranslations } = useTranslation();
   const { user, logout } = useAuthStore();
   const [showAccountModal, setShowAccountModal] = React.useState(false);
   const [editName, setEditName] = React.useState(user?.profile?.fullName || '');
@@ -115,9 +117,9 @@ export const AdminDashboardScreen = () => {
         <View style={styles.headerContent}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <View>
-              <Text style={styles.headerTitle}>Admin Dashboard</Text>
+              <Text style={styles.headerTitle}>{AppTranslations('adminDashboard')}</Text>
               <Text style={styles.headerSubtitle}>
-                {user?.phoneNumber || 'Administrator'}
+                {user?.email || 'Administrator'}
               </Text>
             </View>
           </View>
@@ -150,8 +152,8 @@ export const AdminDashboardScreen = () => {
               <View style={[styles.tileIcon, { backgroundColor: tile.color + '20' }]}>
                 <Ionicons name={tile.icon as any} size={28} color={tile.color} />
               </View>
-              <Text style={styles.tileTitle}>{tile.title}</Text>
-              <Text style={styles.tileSubtitle}>{tile.subtitle}</Text>
+              <Text style={styles.tileTitle}>{AppTranslations((tile as any).titleKey)}</Text>
+              <Text style={styles.tileSubtitle}>{AppTranslations((tile as any).subtitleKey)}</Text>
               <View style={[styles.tileArrow, { backgroundColor: tile.color }]}>
                 <Ionicons name="arrow-forward" size={14} color={Colors.white} />
               </View>
@@ -178,8 +180,8 @@ export const AdminDashboardScreen = () => {
 
             <View style={styles.modalBody}>
               <View style={styles.infoGroup}>
-                <Text style={styles.infoLabel}>Phone Number</Text>
-                <Text style={styles.infoValue}>{user?.phoneNumber}</Text>
+                <Text style={styles.infoLabel}>Email</Text>
+                <Text style={styles.infoValue}>{user?.email}</Text>
               </View>
 
               <View style={styles.infoGroup}>

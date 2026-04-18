@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Alert } fr
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
-import { BilingualText } from './BilingualText';
+
 import { skillsService } from '../services/skills.service';
 import { toastService } from '../utils/toast';
 

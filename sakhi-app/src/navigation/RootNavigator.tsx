@@ -34,7 +34,7 @@ import { Colors } from '../constants/colors';
 const Stack = createStackNavigator();
 
 export const RootNavigator = () => {
-  const { isAuthenticated, isGuest } = useAuthStore();
+  const { isAuthenticated } = useAuthStore();
   const netInfo = useNetInfo();
 
   return (
@@ -46,7 +46,7 @@ export const RootNavigator = () => {
           </View>
         )}
         <Stack.Navigator id="root" screenOptions={{ headerShown: false }}>
-          {!isAuthenticated && !isGuest ? (
+          {!isAuthenticated ? (
             <>
               <Stack.Screen name="Onboarding" component={OnboardingScreen} />
               <Stack.Screen name="Auth" component={LoginScreen} />
@@ -81,8 +81,8 @@ export const RootNavigator = () => {
           )}
         </Stack.Navigator>
         
-        {/* Render CustomDrawer over everything if logged in/guest */}
-        {(isAuthenticated || isGuest) && <CustomDrawer />}
+        {/* Render CustomDrawer over everything if logged in */}
+        {isAuthenticated && <CustomDrawer />}
       </View>
     </NavigationContainer>
   );

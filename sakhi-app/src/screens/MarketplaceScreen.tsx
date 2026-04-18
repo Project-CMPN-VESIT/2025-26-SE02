@@ -3,12 +3,13 @@ import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndi
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
 import { Card } from '../components/Card';
-import { BilingualText } from '../components/BilingualText';
+import { MultilingualText } from '../components/MultilingualText';
 import { CustomHeader } from '../components/CustomHeader';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useScaledFont } from '../utils/accessibility';
 import { ProductDetailsModal } from '../components/ProductDetailsModal';
+import { useAuthStore } from '../store/authStore';
 import { marketplaceService, Product } from '../services/marketplace.service';
 
 export const MarketplaceScreen = () => {
@@ -24,6 +25,7 @@ export const MarketplaceScreen = () => {
   const [Refreshing, setRefreshing] = useState(false);
   const [Page, setPage] = useState(1);
   const [HasMore, setHasMore] = useState(true);
+  const { user, isAuthenticated } = useAuthStore();
 
   const fetchProducts = async (pageNum: number, append = false) => {
     try {
@@ -31,10 +33,11 @@ export const MarketplaceScreen = () => {
       else setIsLoadingMore(true);
 
       const { data } = await marketplaceService.getProducts(pageNum, 10);
-      const newProducts = data.data;
+      const newItems = data.data || data;
+      const safeItems = Array.isArray(newItems) ? newItems : [];
 
-      setProducts(prev => append ? [...prev, ...newProducts] : newProducts);
-      setHasMore(data.pagination.hasMore);
+      setProducts(prev => append ? [...prev, ...safeItems] : safeItems);
+      setHasMore(data.pagination?.hasMore ?? false);
       setPage(pageNum);
     } catch (e) {
       console.error('fetchProducts error:', e);
@@ -51,8 +54,12 @@ export const MarketplaceScreen = () => {
   };
 
   useEffect(() => {
-    fetchProducts(1);
-  }, []);
+    if (isAuthenticated) {
+      fetchProducts(1);
+    } else {
+      setIsLoading(false);
+    }
+  }, [isAuthenticated]);
 
   const handleLoadMore = () => {
     if (!IsLoadingMore && HasMore) {
@@ -77,7 +84,7 @@ export const MarketplaceScreen = () => {
         style={styles.productImage}
       />
       <View style={styles.productInfo}>
-        <BilingualText textEn={item.nameEn} textHi={item.nameHi} style={styles.productName} numberOfLines={1} />
+        <MultilingualText textEn={item.nameEn} textHi={item.nameHi} textMr={item.nameMr} style={styles.productName} numberOfLines={1} />
         <Text style={styles.productPrice}>₹{item.price}</Text>
         <Text style={styles.sellerName}>{item.seller?.businessName || 'Sakhi Seller'}</Text>
       </View>
@@ -87,7 +94,7 @@ export const MarketplaceScreen = () => {
   if (IsLoading) {
     return (
       <View style={styles.container}>
-        <CustomHeader EnglishTitle="Marketplace" HindiTitle="बाजार" />
+        <CustomHeader EnglishTitle="Marketplace" HindiTitle="बाजार" MarathiTitle="मार्केटप्लेस" />
         <View style={styles.center}>
           <ActivityIndicator size="large" color={Colors.primary} />
         </View>
@@ -97,7 +104,7 @@ export const MarketplaceScreen = () => {
 
   return (
     <View style={styles.container}>
-      <CustomHeader EnglishTitle="Marketplace" HindiTitle="बाजार" />
+      <CustomHeader EnglishTitle="Marketplace" HindiTitle="बाजार" MarathiTitle="मार्केटप्लेस" />
 
       <FlatList
         data={Products}
@@ -116,9 +123,10 @@ export const MarketplaceScreen = () => {
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Ionicons name="basket-outline" size={64} color={Colors.grey} />
-            <BilingualText
+            <MultilingualText
               textEn="No products found yet"
               textHi="अभी तक कोई उत्पाद नहीं मिला"
+              textMr="अद्याप कोणतीही उत्पादने सापडली नाहीत"
               style={styles.emptyText}
             />
           </View>

@@ -70,7 +70,9 @@ export const sendOtp = async (req: Request, res: Response): Promise<void> => {
       ]);
     } catch (emailError: any) {
       console.error('[OTP] Email delivery failed:', emailError?.message);
-      console.warn(`[OTP FALLBACK] DEV ONLY: Your OTP for ${email} is ${otp}`);
+      if (process.env.NODE_ENV !== 'production') {
+        console.warn(`[OTP FALLBACK] DEV ONLY: Your OTP for ${email} is ${otp}`);
+      }
       // We do not delete the OTP or return 503 here for dev environments. 
       // The OTP is logged to the console so the developer can still proceed!
     }
@@ -236,6 +238,7 @@ export const refresh = async (req: Request, res: Response): Promise<void> => {
 
     const isBlacklisted = await redis.get(`blacklist:${refreshToken}`);
     if (isBlacklisted) {
+      console.warn('[Auth] Refresh token is blacklisted');
       res.status(401).json({ error: 'Refresh token has been revoked' });
       return;
     }
@@ -246,7 +249,8 @@ export const refresh = async (req: Request, res: Response): Promise<void> => {
       { expiresIn: '15m' }
     );
     res.json({ accessToken });
-  } catch {
+  } catch (err: any) {
+    console.error('[Auth] Refresh failed:', err.message);
     res.status(401).json({ error: 'Invalid refresh token' });
   }
 };

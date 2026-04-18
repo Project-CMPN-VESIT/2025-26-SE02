@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
 import { Card } from '../components/Card';
-import { BilingualText } from '../components/BilingualText';
+import { MultilingualText } from '../components/MultilingualText';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomHeader } from '../components/CustomHeader';
 import { useScaledFont } from '../utils/accessibility';
@@ -33,7 +33,7 @@ export const CommunityScreen = () => {
   const scaledFont = useScaledFont();
   const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
   const { t: AppTranslations } = useTranslation();
-  const { user } = useAuthStore();
+  const { user, isAuthenticated } = useAuthStore();
 
   const [Posts, setPosts] = useState<Post[]>([]);
   const [Page, setPage] = useState(1);
@@ -68,8 +68,12 @@ export const CommunityScreen = () => {
   }, []);
 
   useEffect(() => {
-    fetchPosts(1);
-  }, []);
+    if (isAuthenticated) {
+      fetchPosts(1);
+    } else {
+      setIsLoading(false);
+    }
+  }, [isAuthenticated, fetchPosts]);
 
   const handleLoadMore = () => {
     if (!IsLoadingMore && HasMore) {
@@ -248,7 +252,7 @@ export const CommunityScreen = () => {
 
   return (
     <View style={styles.container}>
-      <CustomHeader EnglishTitle="Community" HindiTitle="समाज" />
+      <CustomHeader EnglishTitle="Community" HindiTitle="समाज" MarathiTitle="समुदाय" />
 
       {IsLoading ? (
         <View style={styles.center}>
@@ -269,7 +273,7 @@ export const CommunityScreen = () => {
                   accessibilityRole="button"
                   accessibilityLabel="Share your story"
                 >
-                  <Text style={styles.inputText}>{AppTranslations('Share Story')}</Text>
+                    <Text style={styles.inputText}>{AppTranslations('shareStory')}</Text>
                 </TouchableOpacity>
               </View>
             </Card>
@@ -303,7 +307,7 @@ export const CommunityScreen = () => {
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{AppTranslations('Comments')}</Text>
+              <Text style={styles.modalTitle}>{AppTranslations('comments')}</Text>
               <TouchableOpacity onPress={() => setActiveCommentingPostId(null)} accessibilityRole="button" accessibilityLabel="Close comments">
                 <Ionicons name="close" size={24} color={Colors.textPrimary} />
               </TouchableOpacity>
@@ -363,7 +367,7 @@ export const CommunityScreen = () => {
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{AppTranslations('Share Story')}</Text>
+              <Text style={styles.modalTitle}>{AppTranslations('shareStory')}</Text>
               <TouchableOpacity onPress={() => setCreatePostModalVisibility(false)} accessibilityRole="button" accessibilityLabel="Close post creator">
                 <Ionicons name="close" size={24} color={Colors.textPrimary} />
               </TouchableOpacity>

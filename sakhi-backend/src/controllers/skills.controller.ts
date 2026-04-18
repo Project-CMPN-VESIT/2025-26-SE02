@@ -2,29 +2,22 @@ import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth.middleware';
 import prisma from '../utils/prisma';
 import { notificationService } from '../services/notification.service';
-
-
-// ─── Pagination helper ────────────────────────────────────────────────────────
-
-function parsePagination(query: any) {
-  const page = Math.max(1, parseInt(query.page) || 1);
-  const limit = Math.min(50, Math.max(1, parseInt(query.limit) || 20));
-  const skip = (page - 1) * limit;
-  return { page, limit, skip };
-}
+import { parsePagination } from '../utils/pagination';
 
 // ─── Categories & Courses ────────────────────────────────────────────────────
 
 export const getCategories = async (req: Request, res: Response): Promise<void> => {
   try {
     const { page, limit, skip } = parsePagination(req.query);
+    const where = { courses: { some: {} } };
     const [categories, total] = await Promise.all([
       prisma.skillCategory.findMany({
+        where,
         skip,
         take: limit,
         include: { _count: { select: { courses: true } } },
       }),
-      prisma.skillCategory.count(),
+      prisma.skillCategory.count({ where }),
     ]);
 
     res.json({
@@ -71,14 +64,49 @@ export const getCourses = async (req: Request, res: Response): Promise<void> => 
   }
 };
 
+/** GET /skills/courses/enrolled */
+export const getMyEnrolledCourses = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+    const enrolled = await prisma.userCourseProgress.findMany({
+      where: { userId },
+      include: {
+        course: {
+          include: {
+            category: true,
+            _count: { select: { lessons: true } },
+          },
+        },
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+
+    res.json(enrolled.map(e => ({
+      ...e.course,
+      progress: Math.round((e.progress || 0) * 100),
+      isCompleted: e.isCompleted,
+      enrolledAt: e.createdAt,
+    })));
+  } catch (error) {
+    console.error('getMyEnrolledCourses error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 export const getCourseById = async (req: Request, res: Response): Promise<void> => {
   try {
+    const userId = (req as AuthRequest).user?.userId;
     const course = await prisma.course.findUnique({
       where: { id: req.params.id as string },
       include: {
         lessons: { 
           orderBy: { order: 'asc' },
-          include: { quiz: true } 
+          include: { 
+            quiz: true,
+            lessonProgress: userId ? { where: { userId } } : false
+          } 
         },
         _count: { select: { lessons: true } },
       },

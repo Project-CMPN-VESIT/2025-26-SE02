@@ -1,27 +1,12 @@
 import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth.middleware';
 import prisma from '../utils/prisma';
-import { v2 as cloudinary } from 'cloudinary';
+import { uploadStream, deleteAsset } from '../config/cloudinary';
 import multer from 'multer';
-
-// ─── Cloudinary config ────────────────────────────────────────────────────────
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
+import { parsePagination } from '../utils/pagination';
 
 // Multer memory storage for image uploads
 export const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
-
-// ─── Pagination helper ────────────────────────────────────────────────────────
-
-function parsePagination(query: any) {
-  const page = Math.max(1, parseInt(query.page) || 1);
-  const limit = Math.min(50, Math.max(1, parseInt(query.limit) || 20));
-  const skip = (page - 1) * limit;
-  return { page, limit, skip };
-}
 
 // ─── Products ────────────────────────────────────────────────────────────────
 
@@ -134,7 +119,11 @@ export const getMySellerProfile = async (req: AuthRequest, res: Response): Promi
 export const createProduct = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user?.userId;
-    const { nameEn, nameHi, price, description, category, imageUrl, imagePublicId, stock } = req.body;
+    const { 
+      nameEn, nameHi, nameMr, price, 
+      description, descriptionEn, descriptionHi, descriptionMr,
+      category, imageUrl, imagePublicId, stock 
+    } = req.body;
     if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
 
     const seller = await prisma.marketplaceSeller.findUnique({ where: { userId } });
@@ -145,8 +134,11 @@ export const createProduct = async (req: AuthRequest, res: Response): Promise<vo
         sellerId: seller.id,
         nameEn,
         nameHi,
+        nameMr: nameMr || nameEn, // Default to nameEn for now
         price: parseFloat(price),
-        description,
+        descriptionEn: descriptionEn || description, // Map generic description to English
+        descriptionHi: descriptionHi || '',
+        descriptionMr: descriptionMr || '',
         category,
         imageUrl,
         imagePublicId,
@@ -175,7 +167,9 @@ export const updateProduct = async (req: AuthRequest, res: Response): Promise<vo
     if (!product) { res.status(404).json({ error: 'Product not found' }); return; }
     if (product.seller.userId !== userId) { res.status(403).json({ error: 'You can only edit your own products' }); return; }
 
-    const updated = await prisma.product.update({ where: { id }, data: req.body });
+    const { description, ...rest } = req.body;
+    const updateData = description ? { ...rest, descriptionEn: description } : req.body;
+    const updated = await prisma.product.update({ where: { id }, data: updateData });
     res.json(updated);
   } catch (error) {
     console.error('updateProduct error:', error);
@@ -200,7 +194,7 @@ export const deleteProduct = async (req: AuthRequest, res: Response): Promise<vo
 
     // Delete Cloudinary image if exists
     if (product.imagePublicId) {
-      await cloudinary.uploader.destroy(product.imagePublicId).catch(() => {});
+      await deleteAsset(product.imagePublicId).catch(() => {});
     }
 
     await prisma.product.delete({ where: { id } });
@@ -217,17 +211,7 @@ export const uploadProductImage = async (req: AuthRequest, res: Response): Promi
   try {
     if (!req.file) { res.status(400).json({ error: 'No image file provided' }); return; }
 
-    const result = await new Promise<any>((resolve, reject) => {
-      const stream = cloudinary.uploader.upload_stream(
-        { folder: 'sakhi/products', resource_type: 'image' },
-        (error, result) => {
-          if (error) reject(error);
-          else resolve(result);
-        }
-      );
-      stream.end(req.file!.buffer);
-    });
-
+    const result = await uploadStream(req.file!.buffer, 'sakhi/products');
     res.json({ imageUrl: result.secure_url, imagePublicId: result.public_id });
   } catch (error) {
     console.error('uploadProductImage error:', error);
@@ -334,8 +318,27 @@ export const getSellerOrders = async (req: AuthRequest, res: Response): Promise<
 
 export const updateOrderStatus = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
+    const userId = req.user?.userId;
+    const role = req.user?.role;
     const id = req.params.id as string;
     const { status } = req.body;
+
+    if (!userId) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+    const validStatuses = ['PENDING','PAID','PROCESSING','SHIPPED','DELIVERED','CANCELLED'];
+    if (!validStatuses.includes(status)) {
+      res.status(400).json({ error: 'Invalid status' });
+      return;
+    }
+
+    const existingOrder = await prisma.order.findUnique({ where: { id } });
+    if (!existingOrder) { res.status(404).json({ error: 'Order not found' }); return; }
+
+    if (existingOrder.userId !== userId && role !== 'ADMIN' && role !== 'SELLER') {
+      res.status(403).json({ error: 'Forbidden' });
+      return;
+    }
+
     const order = await prisma.order.update({
       where: { id },
       data: { status },

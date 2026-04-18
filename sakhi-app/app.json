@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "sakhi-app",
+    "name": "Sakhi",
     "slug": "sakhi-app",
     "newArchEnabled": true,
     "version": "1.0.0",
@@ -13,32 +13,39 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sakhi.app"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#ffffff",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "com.anonymous.sakhiapp",
-      "usesCleartextTraffic": true
+      "package": "com.sakhi.app",
+      "usesCleartextTraffic": true,
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
-      "plugins": [
-        "expo-video",
-        "expo-notifications",
-        [
-          "expo-build-properties",
-          {
-            "android": {
-              "usesCleartextTraffic": true
-            }
+    "plugins": [
+      "expo-video",
+      "expo-notifications",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
           }
-        ]
+        }
       ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "sakhi-app"
+      }
+    }
   }
 }

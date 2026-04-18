@@ -1,31 +1,39 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView, Modal, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView, Modal, ActivityIndicator, Linking } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
 import { Card } from '../components/Card';
-import { BilingualText } from '../components/BilingualText';
+import { MultilingualText } from '../components/MultilingualText';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomHeader } from '../components/CustomHeader';
 import { useScaledFont } from '../utils/accessibility';
 import api from '../services/api';
+import { useAuthStore } from '../store/authStore';
+import { MOCK_SCHEMES } from '../data/mockData';
 
 interface Scheme {
   id: string;
   titleEn: string;
   titleHi: string;
+  titleMr: string;
   descriptionEn: string;
   descriptionHi: string;
+  descriptionMr: string;
   imageUrl: string | null;
   link: string | null;
+  official_url?: string;
   category: string | null;
+  eligibility: string[] | null;
+  documents: string[] | null;
+  steps: string[] | null;
   createdAt: string;
 }
 
 export const SchemesScreen = () => {
   const scaledFont = useScaledFont();
   const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
-  const { t: AppTranslations } = useTranslation();
+  const { t: AppTranslations, i18n } = useTranslation();
 
   const [Schemes, setSchemes] = useState<Scheme[]>([]);
   const [ActiveSelectedScheme, setActiveSelectedScheme] = useState<Scheme | null>(null);
@@ -33,6 +41,7 @@ export const SchemesScreen = () => {
   const [IsLoadingMore, setIsLoadingMore] = useState(false);
   const [Page, setPage] = useState(1);
   const [HasMore, setHasMore] = useState(true);
+  const { isAuthenticated } = useAuthStore();
 
   const fetchSchemes = async (pageNum: number, append = false) => {
     try {
@@ -40,9 +49,10 @@ export const SchemesScreen = () => {
       else setIsLoadingMore(true);
 
       const { data } = await api.get(`/info/schemes?page=${pageNum}&limit=15`);
-      const newSchemes: Scheme[] = data.data || data;
+      const newSchemes = data.data || data;
+      const safeSchemes = Array.isArray(newSchemes) ? newSchemes : [];
 
-      setSchemes(prev => append ? [...prev, ...newSchemes] : newSchemes);
+      setSchemes(prev => append ? [...prev, ...safeSchemes] : safeSchemes);
       setHasMore(data.pagination?.hasMore ?? false);
       setPage(pageNum);
     } catch (e) {
@@ -54,8 +64,10 @@ export const SchemesScreen = () => {
   };
 
   useEffect(() => {
-    fetchSchemes(1);
-  }, []);
+    if (isAuthenticated) {
+      fetchSchemes(1);
+    }
+  }, [isAuthenticated]);
 
   const handleLoadMore = () => {
     if (!IsLoadingMore && HasMore) {
@@ -70,12 +82,12 @@ export const SchemesScreen = () => {
           <Ionicons name="document-text-outline" size={28} color={Colors.primary} />
         </View>
         <View style={{ flex: 1, marginLeft: Spacing.md }}>
-          <BilingualText textEn={item.titleEn} textHi={item.titleHi} style={styles.schemeName} />
+          <MultilingualText textEn={item.titleEn} textHi={item.titleHi} textMr={item.titleMr} style={styles.schemeName} />
         </View>
       </View>
       
       <Text style={styles.benefitText} numberOfLines={3}>
-        {item.descriptionEn}
+        {i18n.language === 'hi' ? item.descriptionHi : i18n.language === 'mr' ? item.descriptionMr : item.descriptionEn}
       </Text>
 
       <View style={styles.footer}>
@@ -101,7 +113,7 @@ export const SchemesScreen = () => {
 
   return (
     <View style={styles.container}>
-      <CustomHeader EnglishTitle="Govt Schemes" HindiTitle="सरकारी योजनाएं" ShowBackButton />
+      <CustomHeader EnglishTitle="Govt Schemes" HindiTitle="सरकारी योजनाएं" MarathiTitle="सरकारी योजना" ShowBackButton />
 
       <FlatList
         data={Schemes}
@@ -141,20 +153,66 @@ export const SchemesScreen = () => {
               <ScrollView style={styles.modalScroll} showsVerticalScrollIndicator={false}>
                 <View style={styles.detailHeader}>
                    <Ionicons name="ribbon-outline" size={48} color={Colors.primary} style={{ marginBottom: 10 }} />
-                   <BilingualText textEn={ActiveSelectedScheme.titleEn} textHi={ActiveSelectedScheme.titleHi} style={styles.detailName} showBoth />
+                   <MultilingualText textEn={ActiveSelectedScheme.titleEn} textHi={ActiveSelectedScheme.titleHi} textMr={ActiveSelectedScheme.titleMr} style={styles.detailName} showBoth />
                 </View>
 
                 <View style={styles.detailSection}>
                   <Text style={styles.detailTitle}>{AppTranslations('Description')}</Text>
-                  <Text style={styles.detailText}>{ActiveSelectedScheme.descriptionEn}</Text>
+                  <Text style={styles.detailText}>{i18n.language === 'hi' ? ActiveSelectedScheme.descriptionHi : i18n.language === 'mr' ? ActiveSelectedScheme.descriptionMr : ActiveSelectedScheme.descriptionEn}</Text>
                 </View>
 
-                {ActiveSelectedScheme.link && (
+                {ActiveSelectedScheme.eligibility && (
                   <View style={styles.detailSection}>
-                    <Text style={styles.detailTitle}>{AppTranslations('Official Link')}</Text>
-                    <Text style={[styles.detailText, { color: Colors.primary }]}>{ActiveSelectedScheme.link}</Text>
+                    <Text style={styles.detailTitle}>{AppTranslations('Eligibility')}</Text>
+                    {ActiveSelectedScheme.eligibility.map((item, idx) => (
+                      <View key={idx} style={{ flexDirection: 'row', marginBottom: 4 }}>
+                        <Text style={{ marginRight: 8 }}>•</Text>
+                        <Text style={styles.detailText}>{item}</Text>
+                      </View>
+                    ))}
                   </View>
                 )}
+
+                {ActiveSelectedScheme.documents && (
+                  <View style={styles.detailSection}>
+                    <Text style={styles.detailTitle}>{AppTranslations('Documents Required')}</Text>
+                    {ActiveSelectedScheme.documents.map((item, idx) => (
+                      <View key={idx} style={{ flexDirection: 'row', marginBottom: 4 }}>
+                        <Text style={{ marginRight: 8 }}>•</Text>
+                        <Text style={styles.detailText}>{item}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+
+                {ActiveSelectedScheme.steps && (
+                  <View style={styles.detailSection}>
+                    <Text style={styles.detailTitle}>{AppTranslations('How to Apply')}</Text>
+                    {ActiveSelectedScheme.steps.map((item, idx) => (
+                      <View key={idx} style={{ flexDirection: 'row', marginBottom: 4 }}>
+                        <Text style={{ marginRight: 8, fontWeight: 'bold' }}>{idx + 1}.</Text>
+                        <Text style={styles.detailText}>{item}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+
+                {(ActiveSelectedScheme.link || ActiveSelectedScheme.official_url) && (
+                  <TouchableOpacity
+                    style={[styles.actionBtn, { marginHorizontal: Spacing.lg, width: 'auto' }]}
+                    onPress={() => Linking.openURL(ActiveSelectedScheme.link || ActiveSelectedScheme.official_url!)}
+                  >
+                    <Ionicons name="earth-outline" size={20} color="white" style={{ marginRight: 8 }} />
+                    <MultilingualText textEn="Official Website" textHi="आधिकारिक वेबसाइट" textMr="अधिकृत संकेतस्थळ" style={styles.actionBtnText} />
+                  </TouchableOpacity>
+                )}
+
+                <TouchableOpacity
+                  style={[styles.actionBtn, { backgroundColor: Colors.border, marginHorizontal: Spacing.lg, marginTop: 10, width: 'auto' }]}
+                  onPress={() => setActiveSelectedScheme(null)}
+                >
+                  <Text style={[styles.actionBtnText, { color: Colors.textPrimary }]}>{AppTranslations('Done')}</Text>
+                </TouchableOpacity>
 
                 <View style={{ height: 40 }} />
               </ScrollView>

@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
 import { useUIStore } from '../store/uiStore';
-import { BilingualText } from './BilingualText';
+import { MultilingualText } from './MultilingualText';
 import { useAccessibilityStore } from '../store/accessibilityStore';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MOCK_ORDERS } from '../data/mockData';
@@ -15,10 +15,11 @@ import { marketplaceService } from '../services/marketplace.service';
 interface CustomHeaderProps {
   EnglishTitle: string;
   HindiTitle: string;
+  MarathiTitle?: string;
   ShowBackButton?: boolean;
 }
 
-export const CustomHeader = ({ EnglishTitle, HindiTitle, ShowBackButton }: CustomHeaderProps) => {
+export const CustomHeader = ({ EnglishTitle, HindiTitle, MarathiTitle, ShowBackButton }: CustomHeaderProps) => {
   const appNavigation = useNavigation();
   const canGoBack = appNavigation.canGoBack();
   const shouldShowBack = ShowBackButton !== undefined ? ShowBackButton : canGoBack;
@@ -89,9 +90,10 @@ export const CustomHeader = ({ EnglishTitle, HindiTitle, ShowBackButton }: Custo
         </View>
 
         <View style={styles.centerTitleContainer}>
-          <BilingualText 
+          <MultilingualText 
             textEn={EnglishTitle} 
-            textHi={HindiTitle} 
+            textHi={HindiTitle}
+            textMr={MarathiTitle}
             style={styles.headerTitleText} 
             showBoth={false} 
           />

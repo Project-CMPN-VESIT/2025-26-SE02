@@ -15,12 +15,13 @@ export const AdminAddHealthCategoryScreen = () => {
 
   const [nameEn, setNameEn] = useState(editItem?.nameEn || '');
   const [nameHi, setNameHi] = useState(editItem?.nameHi || '');
+  const [nameMr, setNameMr] = useState(editItem?.nameMr || '');
   const [imageUrl, setImageUrl] = useState(editItem?.imageUrl || '');
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async () => {
-    if (!nameEn.trim() || !nameHi.trim()) {
-      Alert.alert('Error', 'English and Hindi names are required.');
+    if (!nameEn.trim() || !nameHi.trim() || !nameMr.trim()) {
+      Alert.alert('Error', 'Names in all languages (English, Hindi, Marathi) are required.');
       return;
     }
     try {
@@ -28,6 +29,7 @@ export const AdminAddHealthCategoryScreen = () => {
       const data = { 
         nameEn: nameEn.trim(), 
         nameHi: nameHi.trim(), 
+        nameMr: nameMr.trim(),
         imageUrl: imageUrl.trim() 
       };
 
@@ -39,7 +41,7 @@ export const AdminAddHealthCategoryScreen = () => {
       } else {
         await adminCreateHealthCategory(data);
         Alert.alert('Success! ✅', `Health Category "${nameEn}" created.`, [
-          { text: 'Add Another', onPress: () => { setNameEn(''); setNameHi(''); setImageUrl(''); } },
+          { text: 'Add Another', onPress: () => { setNameEn(''); setNameHi(''); setNameMr(''); setImageUrl(''); } },
           { text: 'Go Back', onPress: () => navigation.goBack() },
         ]);
       }
@@ -75,6 +77,8 @@ export const AdminAddHealthCategoryScreen = () => {
 
         <Text style={styles.label}>Category Name (Hindi) *</Text>
         <TextInput style={styles.input} placeholder="e.g. महिला कल्याण" value={nameHi} onChangeText={setNameHi} />
+        <Text style={styles.label}>Category Name (Marathi) *</Text>
+        <TextInput style={styles.input} placeholder="उदा. महिला कल्याण" value={nameMr} onChangeText={setNameMr} />
 
         <Text style={styles.label}>Image URL (optional)</Text>
         <TextInput style={styles.input} placeholder="https://..." value={imageUrl} onChangeText={setImageUrl} autoCapitalize="none" />

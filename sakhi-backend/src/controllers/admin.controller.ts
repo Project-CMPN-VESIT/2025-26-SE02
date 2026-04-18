@@ -5,9 +5,15 @@ import prisma from '../utils/prisma';
 
 export const createCategory = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { nameEn, nameHi, description, imageUrl } = req.body;
+    const { nameEn, nameHi, nameMr, description, imageUrl } = req.body;
     const category = await prisma.skillCategory.create({
-      data: { nameEn, nameHi, description, imageUrl },
+      data: { 
+        nameEn, 
+        nameHi, 
+        nameMr: nameMr || nameEn, 
+        description, 
+        imageUrl 
+      },
     });
     res.status(201).json(category);
   } catch (error) {
@@ -61,9 +67,23 @@ export const listCourses = async (req: Request, res: Response): Promise<void> =>
 
 export const createCourse = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { categoryId, titleEn, titleHi, descriptionEn, descriptionHi, thumbnailUrl, videoUrl } = req.body;
+    const { 
+      categoryId, titleEn, titleHi, titleMr, 
+      descriptionEn, descriptionHi, descriptionMr, 
+      thumbnailUrl, videoUrl 
+    } = req.body;
     const course = await prisma.course.create({
-      data: { categoryId, titleEn, titleHi, descriptionEn, descriptionHi, thumbnailUrl, videoUrl },
+      data: { 
+        categoryId, 
+        titleEn, 
+        titleHi, 
+        titleMr: titleMr || titleEn,
+        descriptionEn, 
+        descriptionHi, 
+        descriptionMr: descriptionMr || '',
+        thumbnailUrl, 
+        videoUrl 
+      },
       include: { category: true },
     });
     res.status(201).json(course);
@@ -122,7 +142,7 @@ export const listLessons = async (req: Request, res: Response): Promise<void> =>
 export const createLesson = async (req: Request, res: Response): Promise<void> => {
   try {
     const {
-      courseId, titleEn, titleHi, contentEn, contentHi,
+      courseId, titleEn, titleHi, titleMr, contentEn, contentHi, contentMr,
       videoUrl, order, quiz,
     } = req.body;
 
@@ -131,8 +151,10 @@ export const createLesson = async (req: Request, res: Response): Promise<void> =
         courseId,
         titleEn,
         titleHi,
+        titleMr: titleMr || titleEn,
         contentEn,
         contentHi,
+        contentMr: contentMr || '',
         videoUrl,
         order: parseInt(order as any),
         ...(quiz && {
@@ -155,8 +177,21 @@ export const createLesson = async (req: Request, res: Response): Promise<void> =
 export const updateLesson = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
-    const data = req.body;
-    const lesson = await prisma.lesson.update({ where: { id }, data });
+    const { 
+      courseId, titleEn, titleHi, titleMr, 
+      contentEn, contentHi, contentMr, 
+      videoUrl, order 
+    } = req.body;
+
+    const lesson = await prisma.lesson.update({ 
+      where: { id }, 
+      data: {
+        courseId,
+        titleEn, titleHi, titleMr,
+        contentEn, contentHi, contentMr,
+        videoUrl, order: order ? parseInt(order as any) : undefined
+      } 
+    });
     res.json(lesson);
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
@@ -173,13 +208,52 @@ export const deleteLesson = async (req: Request, res: Response): Promise<void> =
   }
 };
 
+// ─── Quiz Management ──────────────────────────────────────────────────────────
+
+/** GET /admin/lessons/:id/quiz */
+export const getQuiz = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const lessonId = req.params.id as string;
+    const quiz = await prisma.quiz.findUnique({ where: { lessonId } });
+    res.json(quiz ?? { questions: [], passingScore: 70 });
+  } catch (error) {
+    console.error('[Admin] getQuiz error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+/** PUT /admin/lessons/:id/quiz */
+export const upsertQuiz = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const lessonId = req.params.id as string;
+    const { questions, passingScore } = req.body;
+    if (!Array.isArray(questions)) {
+      res.status(400).json({ error: 'questions must be an array' }); return;
+    }
+    for (const q of questions) {
+      if (!q.question || !Array.isArray(q.options) || q.options.length < 2 || !q.correctAnswer) {
+        res.status(400).json({ error: 'Each question needs: question, options (min 2), correctAnswer' }); return;
+      }
+    }
+    const quiz = await prisma.quiz.upsert({
+      where: { lessonId },
+      update: { questions: questions as any, passingScore: passingScore ?? 70 },
+      create: { lessonId, questions: questions as any, passingScore: passingScore ?? 70 },
+    });
+    res.json(quiz);
+  } catch (error) {
+    console.error('[Admin] upsertQuiz error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 // ─── Health Categories ────────────────────────────────────────────────────────
 
 export const createHealthCategory = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { nameEn, nameHi, imageUrl } = req.body;
+    const { nameEn, nameHi, nameMr, imageUrl } = req.body;
     const category = await prisma.healthCategory.create({
-      data: { nameEn, nameHi, imageUrl },
+      data: { nameEn, nameHi, nameMr: nameMr || nameEn, imageUrl },
     });
     res.status(201).json(category);
   } catch (error) {
@@ -223,9 +297,26 @@ export const listHealthCategories = async (req: Request, res: Response): Promise
 
 export const createHealthArticle = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { categoryId, titleEn, titleHi, contentEn, contentHi, imageUrl } = req.body;
+    const { 
+      categoryId, titleEn, titleHi, titleMr, 
+      descriptionEn, descriptionHi, descriptionMr,
+      contentEn, contentHi, contentMr, imageUrl, link 
+    } = req.body;
     const article = await prisma.healthArticle.create({
-      data: { categoryId, titleEn, titleHi, contentEn, contentHi, imageUrl },
+      data: { 
+        categoryId, 
+        titleEn, 
+        titleHi, 
+        titleMr: titleMr || titleEn,
+        descriptionEn,
+        descriptionHi,
+        descriptionMr: descriptionMr || descriptionEn,
+        contentEn, 
+        contentHi, 
+        contentMr: contentMr || '',
+        imageUrl,
+        link
+      },
       include: { category: true },
     });
     res.status(201).json(article);
@@ -237,8 +328,23 @@ export const createHealthArticle = async (req: Request, res: Response): Promise<
 export const updateHealthArticle = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
-    const data = req.body;
-    const article = await prisma.healthArticle.update({ where: { id }, data, include: { category: true } });
+    const { 
+      categoryId, titleEn, titleHi, titleMr, 
+      descriptionEn, descriptionHi, descriptionMr,
+      contentEn, contentHi, contentMr, imageUrl, link 
+    } = req.body;
+
+    const article = await prisma.healthArticle.update({ 
+      where: { id }, 
+      data: {
+        categoryId,
+        titleEn, titleHi, titleMr,
+        descriptionEn, descriptionHi, descriptionMr,
+        contentEn, contentHi, contentMr,
+        imageUrl, link
+      }, 
+      include: { category: true } 
+    });
     res.json(article);
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
@@ -271,9 +377,27 @@ export const listHealthArticles = async (req: Request, res: Response): Promise<v
 
 export const createScheme = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { titleEn, titleHi, descriptionEn, descriptionHi, link, imageUrl, category } = req.body;
+    const { 
+      titleEn, titleHi, titleMr, 
+      descriptionEn, descriptionHi, descriptionMr, 
+      link, imageUrl, category,
+      eligibility, documents, steps
+    } = req.body;
     const scheme = await prisma.scheme.create({
-      data: { titleEn, titleHi, descriptionEn, descriptionHi, link, imageUrl, category },
+      data: { 
+        titleEn, 
+        titleHi, 
+        titleMr: titleMr || titleEn,
+        descriptionEn, 
+        descriptionHi, 
+        descriptionMr: descriptionMr || '',
+        link, 
+        imageUrl, 
+        category,
+        eligibility: eligibility || [],
+        documents: documents || [],
+        steps: steps || []
+      },
     });
     res.status(201).json(scheme);
   } catch (error) {

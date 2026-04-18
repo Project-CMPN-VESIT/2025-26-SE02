@@ -27,8 +27,15 @@ export const protect = async (req: AuthRequest, res: Response, next: NextFunctio
 
   try {
     // Check if token is blacklisted (logged out)
-    const isBlacklisted = await redis.get(`blacklist:${token}`);
+    let isBlacklisted = null;
+    try {
+      isBlacklisted = await redis.get(`blacklist:${token}`);
+    } catch (redisErr: any) {
+      console.error('[Auth] Redis check failed, skipping blacklist:', redisErr.message);
+    }
+    
     if (isBlacklisted) {
+      console.warn('[Auth] Token is blacklisted');
       res.status(401).json({ error: 'Token has been revoked. Please log in again.' });
       return;
     }
@@ -36,7 +43,8 @@ export const protect = async (req: AuthRequest, res: Response, next: NextFunctio
     const decoded = jwt.verify(token, JWT_SECRET!) as { userId: string; role?: string };
     req.user = { userId: decoded.userId, role: decoded.role };
     next();
-  } catch {
+  } catch (err: any) {
+    console.error('[Auth] JWT Verification failed:', err.message);
     res.status(401).json({ error: 'Token invalid or expired' });
   }
 };

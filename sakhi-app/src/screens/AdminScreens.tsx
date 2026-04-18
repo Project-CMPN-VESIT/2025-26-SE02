@@ -16,74 +16,143 @@ import {
   adminGetHealthCategories,
   adminGetPendingSellers,
   adminApproveSeller,
-  adminRejectSeller
+  adminRejectSeller,
+  adminGetQuiz,
+  adminUpsertQuiz,
 } from '../services/admin.service';
 import api from '../services/api';
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+interface QuizQuestion {
+  question: string;
+  options: string[];
+  correctAnswer: string;
+}
+
+const EMPTY_QUESTION: QuizQuestion = { question: '', options: ['', '', ''], correctAnswer: '' };
 
 export const AdminAddLessonScreen = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { editItem, courseId: initialCourseId } = route.params || {};
 
+  // ── Lesson fields ──
   const [courses, setCourses] = useState<any[]>([]);
   const [selectedCourse, setSelectedCourse] = useState<any>(editItem?.course || null);
   const [showCoursePicker, setShowCoursePicker] = useState(false);
   const [titleEn, setTitleEn] = useState(editItem?.titleEn || '');
   const [titleHi, setTitleHi] = useState(editItem?.titleHi || '');
+  const [titleMr, setTitleMr] = useState(editItem?.titleMr || '');
   const [videoUrl, setVideoUrl] = useState(editItem?.videoUrl || '');
   const [contentEn, setContentEn] = useState(editItem?.contentEn || '');
   const [contentHi, setContentHi] = useState(editItem?.contentHi || '');
+  const [contentMr, setContentMr] = useState(editItem?.contentMr || '');
   const [order, setOrder] = useState(editItem?.order?.toString() || '1');
+
+  // ── Quiz fields ──
+  const [questions, setQuestions] = useState<QuizQuestion[]>([]);
+  const [passingScore, setPassingScore] = useState('70');
+  const [showQuizForm, setShowQuizForm] = useState(false);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [draftQ, setDraftQ] = useState<QuizQuestion>({ ...EMPTY_QUESTION, options: ['', '', ''] });
+
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     adminGetCourses().then(res => {
       const list = res.data ? res.data : res;
       setCourses(list);
-      
-      // If we have an initial courseId (from Add Lesson in a course list)
       if (initialCourseId && !selectedCourse) {
-        const cat = list.find((c: any) => c.id === initialCourseId);
-        if (cat) setSelectedCourse(cat);
+        const c = list.find((x: any) => x.id === initialCourseId);
+        if (c) setSelectedCourse(c);
       }
-      // If editing and have courseId but no course object
       if (editItem && !selectedCourse && editItem.courseId) {
-        const cat = list.find((c: any) => c.id === editItem.courseId);
-        if (cat) setSelectedCourse(cat);
+        const c = list.find((x: any) => x.id === editItem.courseId);
+        if (c) setSelectedCourse(c);
       }
     }).catch(console.error);
+
+    // Load existing quiz when editing
+    if (editItem?.id) {
+      adminGetQuiz(editItem.id).then(quiz => {
+        if (quiz?.questions?.length) setQuestions(quiz.questions);
+        if (quiz?.passingScore) setPassingScore(String(quiz.passingScore));
+      }).catch(console.error);
+    }
   }, []);
 
+  // ── Quiz helpers ──
+  const openAddQuestion = () => {
+    setEditingIndex(null);
+    setDraftQ({ ...EMPTY_QUESTION, options: ['', '', ''] });
+    setShowQuizForm(true);
+  };
+
+  const openEditQuestion = (idx: number) => {
+    setEditingIndex(idx);
+    setDraftQ({ ...questions[idx], options: [...questions[idx].options] });
+    setShowQuizForm(true);
+  };
+
+  const deleteQuestion = (idx: number) => {
+    Alert.alert('Delete Question', 'Remove this question?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => setQuestions(prev => prev.filter((_, i) => i !== idx)) },
+    ]);
+  };
+
+  const saveQuestion = () => {
+    const { question, options, correctAnswer } = draftQ;
+    const filled = options.filter(o => o.trim());
+    if (!question.trim()) { Alert.alert('Error', 'Question text is required.'); return; }
+    if (filled.length < 2) { Alert.alert('Error', 'At least 2 options are required.'); return; }
+    if (!correctAnswer.trim()) { Alert.alert('Error', 'Select the correct answer.'); return; }
+    if (!filled.includes(correctAnswer.trim())) { Alert.alert('Error', 'Correct answer must match one of the options exactly.'); return; }
+
+    const cleaned: QuizQuestion = { question: question.trim(), options: filled, correctAnswer: correctAnswer.trim() };
+    setQuestions(prev => {
+      const updated = [...prev];
+      if (editingIndex !== null) updated[editingIndex] = cleaned;
+      else updated.push(cleaned);
+      return updated;
+    });
+    setShowQuizForm(false);
+  };
+
+  // ── Submit lesson + quiz ──
   const handleSubmit = async () => {
     if (!selectedCourse) { Alert.alert('Error', 'Please select a course.'); return; }
-    if (!titleEn.trim() || !titleHi.trim()) { Alert.alert('Error', 'English and Hindi titles are required.'); return; }
+    if (!titleEn.trim() || !titleHi.trim() || !titleMr.trim()) { Alert.alert('Error', 'Titles in all languages (English, Hindi, Marathi) are required.'); return; }
+    if (!contentEn.trim() || !contentHi.trim() || !contentMr.trim()) { Alert.alert('Error', 'Content in all languages is required.'); return; }
     if (!videoUrl.trim()) { Alert.alert('Error', 'Cloudinary video URL is required.'); return; }
     try {
       setIsLoading(true);
-      const data = {
+      const lessonData = {
         courseId: selectedCourse.id,
-        titleEn: titleEn.trim(),
-        titleHi: titleHi.trim(),
-        contentEn: contentEn.trim(),
-        contentHi: contentHi.trim(),
-        videoUrl: videoUrl.trim(),
-        order: parseInt(order),
+        titleEn: titleEn.trim(), titleHi: titleHi.trim(), titleMr: titleMr.trim(),
+        contentEn: contentEn.trim(), contentHi: contentHi.trim(), contentMr: contentMr.trim(),
+        videoUrl: videoUrl.trim(), order: parseInt(order),
       };
 
+      let lessonId: string;
       if (editItem) {
-        await adminUpdateLesson(editItem.id, data);
-        Alert.alert('Success! ✅', `Lesson "${titleEn}" updated.`, [
-          { text: 'OK', onPress: () => navigation.goBack() },
-        ]);
+        await adminUpdateLesson(editItem.id, lessonData);
+        lessonId = editItem.id;
       } else {
-        await adminCreateLesson(data);
-        Alert.alert('Success! ✅', `Lesson "${titleEn}" added to course.`, [
-          { text: 'Add Another', onPress: () => { setTitleEn(''); setTitleHi(''); setContentEn(''); setContentHi(''); setVideoUrl(''); setOrder((parseInt(order) + 1).toString()); } },
-          { text: 'Go Back', onPress: () => navigation.goBack() },
-        ]);
+        const created = await adminCreateLesson(lessonData);
+        lessonId = created.id;
       }
+
+      // Save quiz if any questions exist
+      if (questions.length > 0) {
+        await adminUpsertQuiz(lessonId, { questions, passingScore: parseInt(passingScore) || 70 });
+      }
+
+      Alert.alert('Success! ✅', `Lesson "${titleEn}" ${editItem ? 'updated' : 'created'}.`, [
+        { text: 'OK', onPress: () => navigation.goBack() },
+      ]);
     } catch (error: any) {
-      Alert.alert('Error', error?.response?.data?.error || `Failed to ${editItem ? 'update' : 'add'} lesson.`);
+      Alert.alert('Error', error?.response?.data?.error || `Failed to ${editItem ? 'update' : 'create'} lesson.`);
     } finally {
       setIsLoading(false);
     }
@@ -92,9 +161,9 @@ export const AdminAddLessonScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity 
+        <TouchableOpacity
           hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }}
-          onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('AdminDashboard')} 
+          onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('AdminDashboard')}
           style={styles.backBtn}
         >
           <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
@@ -104,6 +173,7 @@ export const AdminAddLessonScreen = () => {
       </View>
 
       <ScrollView style={styles.form} keyboardShouldPersistTaps="handled">
+        {/* ── Lesson Fields ── */}
         <Text style={styles.label}>Course *</Text>
         <TouchableOpacity style={styles.picker} onPress={() => setShowCoursePicker(true)}>
           <Text style={selectedCourse ? styles.pickerText : styles.pickerPlaceholder}>
@@ -112,30 +182,67 @@ export const AdminAddLessonScreen = () => {
           <Ionicons name="chevron-down" size={20} color={Colors.textSecondary} />
         </TouchableOpacity>
 
-        <Text style={styles.label}>{editItem ? 'Edit Lesson Title (English)' : 'Lesson Title (English)'} *</Text>
+        <Text style={styles.label}>Lesson Title (English) *</Text>
         <TextInput style={styles.input} placeholder="e.g. Introduction to Stitching" value={titleEn} onChangeText={setTitleEn} />
-
-        <Text style={styles.label}>{editItem ? 'Edit Lesson Title (Hindi)' : 'Lesson Title (Hindi)'} *</Text>
+        <Text style={styles.label}>Lesson Title (Hindi) *</Text>
         <TextInput style={styles.input} placeholder="e.g. सिलाई का परिचय" value={titleHi} onChangeText={setTitleHi} />
+        <Text style={styles.label}>Lesson Title (Marathi) *</Text>
+        <TextInput style={styles.input} placeholder="उदा. शिवणकामाची ओळख" value={titleMr} onChangeText={setTitleMr} />
 
         <Text style={styles.label}>Cloudinary Video URL *</Text>
         <TextInput style={styles.input} placeholder="https://res.cloudinary.com/..." value={videoUrl} onChangeText={setVideoUrl} autoCapitalize="none" />
         <Text style={styles.hint}>Upload your video to Cloudinary and paste the URL here</Text>
 
-        <Text style={styles.label}>Lesson Content (English)</Text>
-        <TextInput style={[styles.input, styles.multiline]} placeholder="Lesson notes or transcript in English" value={contentEn} onChangeText={setContentEn} multiline numberOfLines={4} />
-
-        <Text style={styles.label}>Lesson Content (Hindi)</Text>
+        <Text style={styles.label}>Lesson Content (English) *</Text>
+        <TextInput style={[styles.input, styles.multiline]} placeholder="Lesson notes in English" value={contentEn} onChangeText={setContentEn} multiline numberOfLines={4} />
+        <Text style={styles.label}>Lesson Content (Hindi) *</Text>
         <TextInput style={[styles.input, styles.multiline]} placeholder="हिंदी में पाठ सामग्री" value={contentHi} onChangeText={setContentHi} multiline numberOfLines={4} />
+        <Text style={styles.label}>Lesson Content (Marathi) *</Text>
+        <TextInput style={[styles.input, styles.multiline]} placeholder="मराठीत पाठ सामग्री" value={contentMr} onChangeText={setContentMr} multiline numberOfLines={4} />
 
         <Text style={styles.label}>Lesson Order *</Text>
         <TextInput style={styles.input} placeholder="1" value={order} onChangeText={setOrder} keyboardType="numeric" />
+
+        {/* ── Quiz Section ── */}
+        <View style={styles.quizSection}>
+          <View style={styles.quizHeader}>
+            <Ionicons name="help-circle-outline" size={20} color={Colors.primary} />
+            <Text style={styles.quizTitle}>Quiz Questions ({questions.length})</Text>
+          </View>
+
+          <Text style={styles.label}>Passing Score (%)</Text>
+          <TextInput style={[styles.input, { marginBottom: 12 }]} placeholder="70" value={passingScore} onChangeText={setPassingScore} keyboardType="numeric" />
+
+          {questions.map((q, idx) => (
+            <View key={idx} style={styles.questionCard}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.questionText} numberOfLines={2}>Q{idx + 1}: {q.question}</Text>
+                <Text style={styles.questionMeta}>Options: {q.options.join(' / ')}</Text>
+                <Text style={styles.questionCorrect}>✓ {q.correctAnswer}</Text>
+              </View>
+              <View style={styles.questionActions}>
+                <TouchableOpacity onPress={() => openEditQuestion(idx)} style={styles.questionActionBtn}>
+                  <Ionicons name="pencil" size={16} color={Colors.primary} />
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => deleteQuestion(idx)} style={[styles.questionActionBtn, { backgroundColor: '#FEE2E2' }]}>
+                  <Ionicons name="trash" size={16} color={Colors.error} />
+                </TouchableOpacity>
+              </View>
+            </View>
+          ))}
+
+          <TouchableOpacity style={styles.addQuestionBtn} onPress={openAddQuestion}>
+            <Ionicons name="add-circle-outline" size={20} color={Colors.primary} />
+            <Text style={styles.addQuestionText}>Add Question</Text>
+          </TouchableOpacity>
+        </View>
 
         <TouchableOpacity style={[styles.submitBtn, isLoading && styles.submitBtnDisabled]} onPress={handleSubmit} disabled={isLoading}>
           {isLoading ? <ActivityIndicator color={Colors.white} /> : <Text style={styles.submitBtnText}>{editItem ? 'Update Lesson' : 'Create Lesson'}</Text>}
         </TouchableOpacity>
       </ScrollView>
 
+      {/* Course Picker Modal */}
       <Modal visible={showCoursePicker} animationType="slide" transparent>
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
@@ -158,9 +265,67 @@ export const AdminAddLessonScreen = () => {
           </View>
         </View>
       </Modal>
+
+      {/* Add/Edit Question Modal */}
+      <Modal visible={showQuizForm} animationType="slide" transparent>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { maxHeight: '85%' }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{editingIndex !== null ? 'Edit Question' : 'Add Question'}</Text>
+              <TouchableOpacity onPress={() => setShowQuizForm(false)}>
+                <Ionicons name="close" size={24} color={Colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+              <Text style={styles.label}>Question *</Text>
+              <TextInput
+                style={[styles.input, styles.multiline]}
+                placeholder="Type your question here"
+                value={draftQ.question}
+                onChangeText={v => setDraftQ(p => ({ ...p, question: v }))}
+                multiline
+              />
+              {[0, 1, 2].map(i => (
+                <View key={i}>
+                  <Text style={styles.label}>Option {String.fromCharCode(65 + i)} {i < 2 ? '*' : '(optional)'}</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder={`Option ${String.fromCharCode(65 + i)}`}
+                    value={draftQ.options[i] || ''}
+                    onChangeText={v => setDraftQ(p => {
+                      const opts = [...p.options];
+                      opts[i] = v;
+                      return { ...p, options: opts };
+                    })}
+                  />
+                </View>
+              ))}
+              <Text style={styles.label}>Correct Answer * (must match an option exactly)</Text>
+              {draftQ.options.filter(o => o.trim()).map((opt, i) => (
+                <TouchableOpacity
+                  key={i}
+                  style={[styles.optionSelectBtn, draftQ.correctAnswer === opt.trim() && styles.optionSelectBtnActive]}
+                  onPress={() => setDraftQ(p => ({ ...p, correctAnswer: opt.trim() }))}
+                >
+                  <Ionicons
+                    name={draftQ.correctAnswer === opt.trim() ? 'radio-button-on' : 'radio-button-off'}
+                    size={18}
+                    color={draftQ.correctAnswer === opt.trim() ? Colors.primary : Colors.textSecondary}
+                  />
+                  <Text style={[styles.optionSelectText, draftQ.correctAnswer === opt.trim() && { color: Colors.primary, fontWeight: '700' }]}>{opt.trim()}</Text>
+                </TouchableOpacity>
+              ))}
+              <TouchableOpacity style={[styles.submitBtn, { marginBottom: 20 }]} onPress={saveQuestion}>
+                <Text style={styles.submitBtnText}>{editingIndex !== null ? 'Update Question' : 'Add Question'}</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
+
 
 // ─── AdminAddHealthArticleScreen.tsx ──────────────────────────────────────────
 
@@ -174,8 +339,13 @@ export const AdminAddHealthArticleScreen = () => {
   const [showPicker, setShowPicker] = useState(false);
   const [titleEn, setTitleEn] = useState(editItem?.titleEn || '');
   const [titleHi, setTitleHi] = useState(editItem?.titleHi || '');
+  const [titleMr, setTitleMr] = useState(editItem?.titleMr || '');
+  const [descriptionEn, setDescriptionEn] = useState(editItem?.descriptionEn || '');
+  const [descriptionHi, setDescriptionHi] = useState(editItem?.descriptionHi || '');
+  const [descriptionMr, setDescriptionMr] = useState(editItem?.descriptionMr || '');
   const [contentEn, setContentEn] = useState(editItem?.contentEn || '');
   const [contentHi, setContentHi] = useState(editItem?.contentHi || '');
+  const [contentMr, setContentMr] = useState(editItem?.contentMr || '');
   const [imageUrl, setImageUrl] = useState(editItem?.imageUrl || '');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -192,15 +362,23 @@ export const AdminAddHealthArticleScreen = () => {
 
   const handleSubmit = async () => {
     if (!selectedCategory) { Alert.alert('Error', 'Please select a health category.'); return; }
-    if (!titleEn.trim() || !contentEn.trim()) { Alert.alert('Error', 'Title and content are required.'); return; }
+    if (!titleEn.trim() || !titleHi.trim() || !titleMr.trim()) { Alert.alert('Error', 'Titles in all languages are required.'); return; }
+    if (!descriptionEn.trim() || !descriptionHi.trim() || !descriptionMr.trim()) { Alert.alert('Error', 'Short descriptions in all languages are required.'); return; }
+    if (!contentEn.trim() || !contentHi.trim() || !contentMr.trim()) { Alert.alert('Error', 'Article content in all languages is required.'); return; }
+
     try {
       setIsLoading(true);
       const data = {
         categoryId: selectedCategory.id,
         titleEn: titleEn.trim(),
-        titleHi: titleHi.trim() || titleEn.trim(),
+        titleHi: titleHi.trim(),
+        titleMr: titleMr.trim(),
+        descriptionEn: descriptionEn.trim(),
+        descriptionHi: descriptionHi.trim(),
+        descriptionMr: descriptionMr.trim(),
         contentEn: contentEn.trim(),
-        contentHi: contentHi.trim() || contentEn.trim(),
+        contentHi: contentHi.trim(),
+        contentMr: contentMr.trim(),
         imageUrl: imageUrl.trim(),
       };
 
@@ -212,7 +390,12 @@ export const AdminAddHealthArticleScreen = () => {
       } else {
         await adminCreateHealthArticle(data);
         Alert.alert('Success! ✅', 'Health article created.', [
-          { text: 'Add Another', onPress: () => { setTitleEn(''); setTitleHi(''); setContentEn(''); setContentHi(''); setImageUrl(''); setSelectedCategory(null); } },
+          { text: 'Add Another', onPress: () => { 
+            setTitleEn(''); setTitleHi(''); setTitleMr('');
+            setDescriptionEn(''); setDescriptionHi(''); setDescriptionMr('');
+            setContentEn(''); setContentHi(''); setContentMr('');
+            setImageUrl(''); setSelectedCategory(null); 
+          } },
           { text: 'Go Back', onPress: () => navigation.goBack() },
         ]);
       }
@@ -244,14 +427,27 @@ export const AdminAddHealthArticleScreen = () => {
           </Text>
           <Ionicons name="chevron-down" size={20} color={Colors.textSecondary} />
         </TouchableOpacity>
-        <Text style={styles.label}>{editItem ? 'Edit Title (English)' : 'Title (English)'} *</Text>
+        <Text style={styles.label}>Title (English) *</Text>
         <TextInput style={styles.input} placeholder="Article title in English" value={titleEn} onChangeText={setTitleEn} />
-        <Text style={styles.label}>{editItem ? 'Edit Title (Hindi)' : 'Title (Hindi)'}</Text>
+        <Text style={styles.label}>Title (Hindi) *</Text>
         <TextInput style={styles.input} placeholder="लेख का शीर्षक हिंदी में" value={titleHi} onChangeText={setTitleHi} />
+        <Text style={styles.label}>Title (Marathi) *</Text>
+        <TextInput style={styles.input} placeholder="लेखाचे शीर्षक मराठीत" value={titleMr} onChangeText={setTitleMr} />
+
+        <Text style={styles.label}>Short Description (English) *</Text>
+        <TextInput style={[styles.input, styles.multiline]} placeholder="Short summary for list view" value={descriptionEn} onChangeText={setDescriptionEn} multiline />
+        <Text style={styles.label}>Short Description (Hindi) *</Text>
+        <TextInput style={[styles.input, styles.multiline]} placeholder="सूची दृश्य के लिए संक्षिप्त सारांश" value={descriptionHi} onChangeText={setDescriptionHi} multiline />
+        <Text style={styles.label}>Short Description (Marathi) *</Text>
+        <TextInput style={[styles.input, styles.multiline]} placeholder="सूची दृश्यासाठी संक्षिप्त सारांश" value={descriptionMr} onChangeText={setDescriptionMr} multiline />
+
         <Text style={styles.label}>Content (English) *</Text>
         <TextInput style={[styles.input, styles.multilineLarge]} placeholder="Full article content in English" value={contentEn} onChangeText={setContentEn} multiline numberOfLines={6} />
-        <Text style={styles.label}>Content (Hindi)</Text>
+        <Text style={styles.label}>Content (Hindi) *</Text>
         <TextInput style={[styles.input, styles.multilineLarge]} placeholder="हिंदी में पूरी लेख सामग्री" value={contentHi} onChangeText={setContentHi} multiline numberOfLines={6} />
+        <Text style={styles.label}>Content (Marathi) *</Text>
+        <TextInput style={[styles.input, styles.multilineLarge]} placeholder="मराठीत पूर्ण लेख सामग्री" value={contentMr} onChangeText={setContentMr} multiline numberOfLines={6} />
+
         <Text style={styles.label}>Image URL (optional)</Text>
         <TextInput style={styles.input} placeholder="https://..." value={imageUrl} onChangeText={setImageUrl} autoCapitalize="none" />
         <TouchableOpacity style={[styles.submitBtn, { backgroundColor: '#FF6B6B' }, isLoading && styles.submitBtnDisabled]} onPress={handleSubmit} disabled={isLoading}>
@@ -288,22 +484,27 @@ export const AdminAddSchemeScreen = () => {
 
   const [titleEn, setTitleEn] = useState(editItem?.titleEn || '');
   const [titleHi, setTitleHi] = useState(editItem?.titleHi || '');
+  const [titleMr, setTitleMr] = useState(editItem?.titleMr || '');
   const [descriptionEn, setDescriptionEn] = useState(editItem?.descriptionEn || '');
   const [descriptionHi, setDescriptionHi] = useState(editItem?.descriptionHi || '');
+  const [descriptionMr, setDescriptionMr] = useState(editItem?.descriptionMr || '');
   const [link, setLink] = useState(editItem?.link || '');
   const [imageUrl, setImageUrl] = useState(editItem?.imageUrl || '');
   const [category, setCategory] = useState(editItem?.category || '');
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async () => {
-    if (!titleEn.trim() || !descriptionEn.trim()) { Alert.alert('Error', 'Title and description are required.'); return; }
+    if (!titleEn.trim() || !titleHi.trim() || !titleMr.trim()) { Alert.alert('Error', 'Titles in all languages are required.'); return; }
+    if (!descriptionEn.trim() || !descriptionHi.trim() || !descriptionMr.trim()) { Alert.alert('Error', 'Descriptions in all languages are required.'); return; }
     try {
       setIsLoading(true);
       const data = {
         titleEn: titleEn.trim(),
-        titleHi: titleHi.trim() || titleEn.trim(),
+        titleHi: titleHi.trim(),
+        titleMr: titleMr.trim(),
         descriptionEn: descriptionEn.trim(),
-        descriptionHi: descriptionHi.trim() || descriptionEn.trim(),
+        descriptionHi: descriptionHi.trim(),
+        descriptionMr: descriptionMr.trim(),
         link: link.trim(),
         imageUrl: imageUrl.trim(),
         category: category.trim(),
@@ -317,7 +518,11 @@ export const AdminAddSchemeScreen = () => {
       } else {
         await adminCreateScheme(data);
         Alert.alert('Success! ✅', 'Government scheme created.', [
-          { text: 'Add Another', onPress: () => { setTitleEn(''); setTitleHi(''); setDescriptionEn(''); setDescriptionHi(''); setLink(''); setImageUrl(''); setCategory(''); } },
+          { text: 'Add Another', onPress: () => { 
+            setTitleEn(''); setTitleHi(''); setTitleMr('');
+            setDescriptionEn(''); setDescriptionHi(''); setDescriptionMr('');
+            setLink(''); setImageUrl(''); setCategory(''); 
+          } },
           { text: 'Go Back', onPress: () => navigation.goBack() },
         ]);
       }
@@ -342,14 +547,19 @@ export const AdminAddSchemeScreen = () => {
         <View style={{ width: 40 }} />
       </View>
       <ScrollView style={styles.form} keyboardShouldPersistTaps="handled">
-        <Text style={styles.label}>{editItem ? 'Edit Scheme Title (English)' : 'Scheme Title (English)'} *</Text>
+        <Text style={styles.label}>Scheme Title (English) *</Text>
         <TextInput style={styles.input} placeholder="e.g. PM Ujjwala Yojana" value={titleEn} onChangeText={setTitleEn} />
-        <Text style={styles.label}>{editItem ? 'Edit Scheme Title (Hindi)' : 'Scheme Title (Hindi)'}</Text>
+        <Text style={styles.label}>Scheme Title (Hindi) *</Text>
         <TextInput style={styles.input} placeholder="e.g. पीएम उज्ज्वला योजना" value={titleHi} onChangeText={setTitleHi} />
+        <Text style={styles.label}>Scheme Title (Marathi) *</Text>
+        <TextInput style={styles.input} placeholder="उदा. पीएम उज्ज्वला योजना" value={titleMr} onChangeText={setTitleMr} />
+
         <Text style={styles.label}>Description (English) *</Text>
         <TextInput style={[styles.input, styles.multilineLarge]} placeholder="Describe the scheme in English" value={descriptionEn} onChangeText={setDescriptionEn} multiline numberOfLines={5} />
-        <Text style={styles.label}>Description (Hindi)</Text>
+        <Text style={styles.label}>Description (Hindi) *</Text>
         <TextInput style={[styles.input, styles.multilineLarge]} placeholder="हिंदी में योजना का वर्णन" value={descriptionHi} onChangeText={setDescriptionHi} multiline numberOfLines={5} />
+        <Text style={styles.label}>Description (Marathi) *</Text>
+        <TextInput style={[styles.input, styles.multilineLarge]} placeholder="मराठीत योजनेचे वर्णन" value={descriptionMr} onChangeText={setDescriptionMr} multiline numberOfLines={5} />
         <Text style={styles.label}>Category</Text>
         <TextInput style={styles.input} placeholder="e.g. Social Welfare, Healthcare" value={category} onChangeText={setCategory} />
         <Text style={styles.label}>Official Website URL</Text>
@@ -449,7 +659,7 @@ export const AdminManageUsersScreen = () => {
               </View>
               <View style={styles.userInfo}>
                 <Text style={styles.userName}>{item.profile?.fullName || 'No Name'}</Text>
-                <Text style={styles.userEmail}>{item.email || item.phoneNumber}</Text>
+                <Text style={styles.userEmail}>{item.email}</Text>
                 <Text style={styles.userDate}>
                   Joined {new Date(item.createdAt).toLocaleDateString('en-IN')}
                 </Text>
@@ -615,4 +825,19 @@ const styles = StyleSheet.create({
   userDate: { fontSize: 11, color: Colors.textLight, marginTop: 2 },
   roleBadge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, borderWidth: 1.5 },
   roleText: { fontSize: 12, fontWeight: '700' },
+  // ── Quiz ──
+  quizSection: { marginTop: 24, backgroundColor: '#F0F7FF', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#DBEAFE' },
+  quizHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  quizTitle: { fontSize: 16, fontWeight: '700', color: Colors.primary, marginLeft: 8 },
+  questionCard: { backgroundColor: Colors.white, borderRadius: 12, padding: 12, marginBottom: 10, flexDirection: 'row', alignItems: 'flex-start', shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3, elevation: 2 },
+  questionText: { fontSize: 14, fontWeight: '600', color: Colors.textPrimary, marginBottom: 4 },
+  questionMeta: { fontSize: 12, color: Colors.textSecondary },
+  questionCorrect: { fontSize: 12, color: '#16A34A', fontWeight: '700', marginTop: 2 },
+  questionActions: { flexDirection: 'row', gap: 6, marginLeft: 8 },
+  questionActionBtn: { backgroundColor: '#EFF6FF', padding: 8, borderRadius: 8 },
+  addQuestionBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.primary, borderStyle: 'dashed', marginTop: 8 },
+  addQuestionText: { color: Colors.primary, fontWeight: '700', fontSize: 14, marginLeft: 6 },
+  optionSelectBtn: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 10, borderWidth: 1.5, borderColor: Colors.border, marginBottom: 8 },
+  optionSelectBtnActive: { borderColor: Colors.primary, backgroundColor: '#EFF6FF' },
+  optionSelectText: { fontSize: 14, color: Colors.textPrimary, marginLeft: 10 },
 });

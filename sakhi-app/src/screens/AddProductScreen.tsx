@@ -6,7 +6,7 @@ import { CustomHeader } from '../components/CustomHeader';
 import { marketplaceService } from '../services/marketplace.service';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { BilingualText } from '../components/BilingualText';
+import { MultilingualText } from '../components/MultilingualText';
 import { useTranslation } from 'react-i18next';
 import * as ImagePicker from 'expo-image-picker';
 import { useScaledFont } from '../utils/accessibility';
@@ -93,7 +93,7 @@ export const AddProductScreen = () => {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.formSection}>
           {/* Image Picker */}
-          <BilingualText textEn="Product Image" textHi="उत्पाद छवि" style={styles.label} />
+          <MultilingualText textEn="Product Image" textHi="उत्पाद छवि" style={styles.label} />
           <TouchableOpacity style={styles.imagePickerBtn} onPress={handlePickImage} disabled={isUploading}>
             {isUploading ? (
               <View style={styles.imagePlaceholder}>
@@ -105,12 +105,12 @@ export const AddProductScreen = () => {
             ) : (
               <View style={styles.imagePlaceholder}>
                 <Ionicons name="camera-outline" size={48} color={Colors.primary} />
-                <BilingualText textEn="Tap to pick an image" textHi="छवि चुनने के लिए टैप करें" style={styles.placeholderText} />
+                <MultilingualText textEn="Tap to pick an image" textHi="छवि चुनने के लिए टैप करें" style={styles.placeholderText} />
               </View>
             )}
           </TouchableOpacity>
 
-          <BilingualText textEn="Product Name (English) *" textHi="उत्पाद का नाम (English) *" style={styles.label} />
+          <MultilingualText textEn="Product Name (English) *" textHi="उत्पाद का नाम (English) *" style={styles.label} />
           <TextInput 
             style={styles.input} 
             placeholder="e.g. Handmade Saree"
@@ -118,7 +118,7 @@ export const AddProductScreen = () => {
             onChangeText={(t) => setForm({...form, nameEn: t})}
           />
 
-          <BilingualText textEn="Product Name (Hindi)" textHi="उत्पाद का नाम (हिंदी)" style={styles.label} />
+          <MultilingualText textEn="Product Name (Hindi)" textHi="उत्पाद का नाम (हिंदी)" style={styles.label} />
           <TextInput 
             style={styles.input} 
             placeholder="जैसे हाथ से बनी साड़ी"
@@ -128,7 +128,7 @@ export const AddProductScreen = () => {
 
           <View style={styles.row}>
             <View style={{ flex: 1, marginRight: 8 }}>
-              <BilingualText textEn="Price (₹) *" textHi="कीमत (₹) *" style={styles.label} />
+              <MultilingualText textEn="Price (₹) *" textHi="कीमत (₹) *" style={styles.label} />
               <TextInput 
                 style={styles.input} 
                 keyboardType="numeric"
@@ -138,7 +138,7 @@ export const AddProductScreen = () => {
               />
             </View>
             <View style={{ flex: 1, marginLeft: 8 }}>
-              <BilingualText textEn="Stock *" textHi="स्टॉक *" style={styles.label} />
+              <MultilingualText textEn="Stock *" textHi="स्टॉक *" style={styles.label} />
               <TextInput 
                 style={styles.input} 
                 keyboardType="numeric"
@@ -149,7 +149,7 @@ export const AddProductScreen = () => {
             </View>
           </View>
 
-          <BilingualText textEn="Product Description" textHi="उत्पाद विवरण" style={styles.label} />
+          <MultilingualText textEn="Product Description" textHi="उत्पाद विवरण" style={styles.label} />
           <TextInput 
             style={[styles.input, styles.textArea]} 
             multiline
@@ -168,7 +168,7 @@ export const AddProductScreen = () => {
           {isLoading ? (
             <ActivityIndicator color={Colors.white} />
           ) : (
-            <BilingualText textEn="List Product" textHi="उत्पाद सूचीबद्ध करें" style={styles.submitBtnText} />
+            <MultilingualText textEn="List Product" textHi="उत्पाद सूचीबद्ध करें" style={styles.submitBtnText} />
           )}
         </TouchableOpacity>
       </ScrollView>

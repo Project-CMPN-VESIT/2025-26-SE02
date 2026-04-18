@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Modal, Image, TouchableOpacity, ScrollView, ActivityIndicator, Alert, Platform } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import RazorpayCheckout from 'react-native-razorpay';
 import { toastService } from '../utils/toast';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
-import { BilingualText } from './BilingualText';
+import { MultilingualText } from './MultilingualText';
 import { marketplaceService, Product } from '../services/marketplace.service';
 import { useScaledFont } from '../utils/accessibility';
 
@@ -19,6 +20,7 @@ interface Props {
 export const ProductDetailsModal: React.FC<Props> = ({ visible, product, onClose, onSuccess }) => {
   const scaledFont = useScaledFont();
   const styles = React.useMemo(() => createStyles(scaledFont), [scaledFont]);
+  const { t: AppTranslations, i18n } = useTranslation();
   
   const [quantity, setQuantity] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -120,9 +122,10 @@ export const ProductDetailsModal: React.FC<Props> = ({ visible, product, onClose
           <View style={styles.content}>
             <View style={styles.header}>
               <View>
-                <BilingualText 
+                <MultilingualText 
                   textEn={product.nameEn} 
                   textHi={product.nameHi} 
+                  textMr={product.nameMr}
                   style={styles.title} 
                   showBoth 
                 />
@@ -133,8 +136,10 @@ export const ProductDetailsModal: React.FC<Props> = ({ visible, product, onClose
 
             <View style={styles.divider} />
 
-            <Text style={styles.sectionTitle}>Description</Text>
-            <Text style={styles.description}>{product.description}</Text>
+            <Text style={styles.sectionTitle}>{AppTranslations('description')}</Text>
+            <Text style={styles.description}>
+              {i18n.language === 'hi' ? product.descriptionHi : i18n.language === 'mr' ? product.descriptionMr : product.descriptionEn}
+            </Text>
 
             <View style={styles.stockInfo}>
               <Ionicons name="cube-outline" size={20} color={Colors.textSecondary} />

@@ -2,15 +2,7 @@ import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/auth.middleware';
 import prisma from '../utils/prisma';
 import { sendPushNotification } from '../utils/notifications';
-
-// ─── Pagination helper ────────────────────────────────────────────────────────
-
-function parsePagination(query: any) {
-  const page = Math.max(1, parseInt(query.page) || 1);
-  const limit = Math.min(50, Math.max(1, parseInt(query.limit) || 20));
-  const skip = (page - 1) * limit;
-  return { page, limit, skip };
-}
+import { parsePagination } from '../utils/pagination';
 
 // ─── POSTS ────────────────────────────────────────────────────────────────────
 

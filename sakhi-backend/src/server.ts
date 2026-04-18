@@ -1,6 +1,7 @@
 // IMPORTANT: import 'dotenv/config' MUST be first so env vars are loaded
 // before any other module (Prisma, Redis, Cloudinary) is imported.
 import 'dotenv/config';
+console.log(`[Auth] JWT_SECRET loaded, length: ${process.env.JWT_SECRET?.length || 0}`);
 
 import express, { Request, Response, NextFunction } from 'express';
 import path from 'path';
@@ -17,15 +18,21 @@ import communityRoutes from './routes/community.routes';
 import infoRoutes from './routes/info.routes';
 import adminRoutes from './routes/admin.routes';
 import paymentRoutes from './routes/payment.routes';
+import prisma from './utils/prisma';
+import redis from './utils/redis';
+
+if (!process.env.CORS_ORIGIN) {
+  console.warn('[CORS] WARNING: CORS_ORIGIN not set. Defaulting to *');
+}
 
 const app = express();
 
 // ─── Security & Logging ───────────────────────────────────────────────────────
 app.use(helmet());
-app.use(cors({ origin: process.env.CORS_ORIGIN || '*' }));
+app.use(cors({ origin: process.env.CORS_ORIGIN }));
 app.use(morgan('dev'));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Serve locally generated mock placeholder images
 app.use('/public', express.static(path.join(__dirname, '../public')));
@@ -87,6 +94,13 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
 const PORT = parseInt(process.env.PORT || '3000', 10);
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Sakhi backend running on http://0.0.0.0:${PORT}`);
+});
+
+process.on('SIGTERM', async () => {
+  console.log('[Server] SIGTERM received. Shutting down gracefully...');
+  await prisma.$disconnect();
+  await redis.quit();
+  process.exit(0);
 });
 
 export default app;

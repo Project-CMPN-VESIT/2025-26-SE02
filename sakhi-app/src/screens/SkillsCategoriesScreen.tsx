@@ -9,18 +9,24 @@ import { Card } from '../components/Card';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomHeader } from '../components/CustomHeader';
 import { useNavigation } from '@react-navigation/native';
+import { useAuthStore } from '../store/authStore';
 import { getCourses, getCategories } from '../services/skills.service';
 import { useAccessibilityStore } from '../store/accessibilityStore';
 import { toastService } from '../utils/toast';
+import { MultilingualText } from '../components/MultilingualText';
+import { useTranslation } from 'react-i18next';
 
 export const SkillsCategoriesScreen = () => {
   const navigation = useNavigation<any>();
   const { fontScale } = useAccessibilityStore();
+  const { t: AppTranslations, i18n } = useTranslation();
   const [allCourses, setAllCourses] = useState<any[]>([]);
   const [courses, setCourses] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+
 
   useEffect(() => {
     const loadData = async () => {
@@ -30,9 +36,12 @@ export const SkillsCategoriesScreen = () => {
           getCategories(),
         ]);
         const coursesList = coursesData?.data || coursesData;
+        const categoriesList = categoriesData?.data || categoriesData;
+        const filteredCats = Array.isArray(categoriesList) ? categoriesList.filter((cat: any) => cat._count?.courses > 0) : [];
+        
         setAllCourses(Array.isArray(coursesList) ? coursesList : []);
         setCourses(Array.isArray(coursesList) ? coursesList : []);
-        setCategories(Array.isArray(categoriesData) ? categoriesData : []);
+        setCategories(filteredCats);
       } catch (error) {
         console.error('Error loading skills:', error);
       } finally {
@@ -54,7 +63,7 @@ export const SkillsCategoriesScreen = () => {
   if (isLoading) {
     return (
       <View style={styles.container}>
-        <CustomHeader EnglishTitle="Learn Courses" HindiTitle="कोर्स सीखें" ShowBackButton />
+      <CustomHeader EnglishTitle="Learn Courses" HindiTitle="कोर्स सीखें" MarathiTitle="कोर्स शिका" ShowBackButton />
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={Colors.primary} />
           <Text style={styles.loadingText}>Loading courses...</Text>
@@ -65,7 +74,7 @@ export const SkillsCategoriesScreen = () => {
 
   return (
     <View style={styles.container}>
-      <CustomHeader EnglishTitle="Learn Courses" HindiTitle="कोर्स सीखें" ShowBackButton />
+      <CustomHeader EnglishTitle="Learn Courses" HindiTitle="कोर्स सीखें" MarathiTitle="कोर्स शिका" ShowBackButton />
       <FlatList
         data={courses}
         keyExtractor={(item) => item.id}
@@ -73,9 +82,12 @@ export const SkillsCategoriesScreen = () => {
         ListHeaderComponent={
           <View>
             <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { fontSize: 18 * fontScale }]}>
-                Categories / श्रेणियां
-              </Text>
+              <MultilingualText 
+                textEn="Categories" 
+                textHi="श्रेणियां" 
+                textMr="श्रेणी"
+                style={styles.sectionTitle} 
+              />
             </View>
             <ScrollView 
               horizontal 
@@ -87,9 +99,12 @@ export const SkillsCategoriesScreen = () => {
                 style={[styles.categoryChip, !activeCategoryId && styles.activeChip]}
                 onPress={() => handleCategoryPress(null)}
               >
-                <Text style={[styles.categoryText, !activeCategoryId && styles.activeChipText]}>
-                  All
-                </Text>
+                <MultilingualText
+                  textEn="All"
+                  textHi="सब"
+                  textMr="सर्व"
+                  style={[styles.categoryText, !activeCategoryId && styles.activeChipText]}
+                />
               </TouchableOpacity>
               {categories.map((cat) => (
                 <TouchableOpacity
@@ -97,9 +112,12 @@ export const SkillsCategoriesScreen = () => {
                   style={[styles.categoryChip, activeCategoryId === cat.id && styles.activeChip]}
                   onPress={() => handleCategoryPress(cat.id)}
                 >
-                  <Text style={[styles.categoryText, activeCategoryId === cat.id && styles.activeChipText]}>
-                    {cat.nameEn}
-                  </Text>
+                  <MultilingualText
+                    textEn={cat.nameEn}
+                    textHi={cat.nameHi}
+                    textMr={cat.nameMr}
+                    style={[styles.categoryText, activeCategoryId === cat.id && styles.activeChipText]}
+                  />
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -117,9 +135,17 @@ export const SkillsCategoriesScreen = () => {
               style={styles.courseThumb} 
             />
             <View style={styles.courseInfo}>
-              <Text style={[styles.courseTitle, { fontSize: 16 * fontScale }]}>{item.titleEn}</Text>
-              <Text style={[styles.courseTitleHi, { fontSize: 13 * fontScale }]}>{item.titleHi}</Text>
-              <Text style={[styles.courseDesc, { fontSize: 13 * fontScale }]} numberOfLines={2}>{item.descriptionEn}</Text>
+              <MultilingualText 
+                textEn={item.titleEn} 
+                textHi={item.titleHi} 
+                textMr={item.titleMr} 
+                style={styles.courseTitle} 
+                secondaryStyle={styles.courseTitleHi}
+                showBoth
+              />
+              <Text style={[styles.courseDesc, { fontSize: 13 * fontScale }]} numberOfLines={2}>
+                {i18n.language === 'hi' ? item.descriptionHi : i18n.language === 'mr' ? item.descriptionMr : item.descriptionEn}
+              </Text>
               <TouchableOpacity
                 style={styles.startBtn}
                 onPress={() => {

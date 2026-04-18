@@ -18,7 +18,7 @@ const { width } = Dimensions.get('window');
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const LoginScreen = () => {
-  const { loginAsGuest: GuestLoginAction, login: storeLogin } = useAuthStore();
+  const { login: storeLogin } = useAuthStore();
   const { t: AppTranslations, i18n } = useTranslation();
   const navigation = useNavigation<any>();
   const ActiveLanguageCode = i18n.language;
@@ -184,24 +184,6 @@ export const LoginScreen = () => {
                 >
                   <Text style={styles.subtleText}>
                     New here? Create Account / खाता बनाएं
-                  </Text>
-                </TouchableOpacity>
-
-                <View style={styles.divider}>
-                  <View style={styles.dividerLine} />
-                  <Text style={styles.dividerText}>or</Text>
-                  <View style={styles.dividerLine} />
-                </View>
-
-                <TouchableOpacity
-                  style={styles.guestBtn}
-                  onPress={GuestLoginAction}
-                  accessible={true}
-                  accessibilityRole="button"
-                  accessibilityLabel="Continue as guest / अतिथि के रूप में जारी रखें"
-                >
-                  <Text style={styles.guestBtnText}>
-                    {AppTranslations('guestLogin') || 'Continue as Guest'}
                   </Text>
                 </TouchableOpacity>
               </View>

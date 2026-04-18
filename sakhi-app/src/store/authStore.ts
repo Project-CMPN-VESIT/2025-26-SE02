@@ -1,11 +1,12 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import api from '../services/api';
 
 // Matches the actual backend response shape from auth.controller.ts
 export interface User {
   id: string;
-  phoneNumber: string;
-  role: 'USER' | 'ADMIN' | 'SELLER' | 'guest' | 'seller';
+  email: string;
+  role: 'USER' | 'ADMIN' | 'SELLER' | 'seller';
   createdAt: string;
   profile?: {
     fullName?: string;
@@ -30,10 +31,8 @@ interface AuthState {
   user: User | null;
   accessToken: string | null;
   isAuthenticated: boolean;
-  isGuest: boolean;
   isLoading: boolean;
   login: (user: User, token: string) => Promise<void>;
-  loginAsGuest: () => void;
   logout: () => Promise<void>;
   setLoading: (v: boolean) => void;
   initialize: () => Promise<void>;
@@ -44,21 +43,44 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   accessToken: null,
   isAuthenticated: false,
-  isGuest: false,
   isLoading: true,
 
   initialize: async () => {
     try {
-      const [token, userJson] = await AsyncStorage.multiGet(['accessToken', 'userData']);
-      const accessToken = token[1];
-      const userData = userJson[1];
+      const keys = ['accessToken', 'refreshToken', 'userData'];
+      const stores = await AsyncStorage.multiGet(keys);
+      const map = Object.fromEntries(stores);
+      
+      const storedAccessToken = map['accessToken'];
+      const storedUserData = map['userData'];
 
-      if (accessToken && userData) {
-        const user = JSON.parse(userData) as User;
-        set({ user, accessToken, isAuthenticated: true, isGuest: false, isLoading: false });
-      } else {
-        set({ isLoading: false });
+      if (storedAccessToken && storedUserData) {
+        try {
+          // Verify session with the backend
+          const response = await api.get('/users/me');
+          const user = response.data;
+          await AsyncStorage.setItem('userData', JSON.stringify(user));
+          set({ user, accessToken: storedAccessToken, isAuthenticated: true });
+        } catch (error: any) {
+          const status = error?.response?.status;
+          
+          if (status === 401) {
+            // Genuine auth failure — token is invalid/expired, must logout
+            console.warn('[Auth] Token rejected by server (401), logging out.');
+            await get().logout();
+          } else {
+            // Network error or server down — restore from cache so app still works
+            console.warn('[Auth] Server unreachable during init, using cached session.');
+            try {
+              const cachedUser = JSON.parse(storedUserData);
+              set({ user: cachedUser, accessToken: storedAccessToken, isAuthenticated: true });
+            } catch {
+              await get().logout();
+            }
+          }
+        }
       }
+      set({ isLoading: false });
     } catch (e) {
       console.error('Auth initialize error:', e);
       set({ isLoading: false });
@@ -70,25 +92,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       ['accessToken', token],
       ['userData', JSON.stringify(user)],
     ]);
-    set({ user, accessToken: token, isAuthenticated: true, isGuest: false });
-  },
-
-  loginAsGuest: () => {
-    const guestUser: User = {
-      id: 'guest',
-      phoneNumber: '',
-      role: 'guest',
-      createdAt: new Date().toISOString(),
-      profile: { fullName: 'Guest', points: 0 },
-      badges: [],
-      progress: { skillsLearned: 0, productsListed: 0, articlesRead: 0 },
-    };
-    set({ user: guestUser, isAuthenticated: false, isGuest: true });
+    set({ user, accessToken: token, isAuthenticated: true });
   },
 
   logout: async () => {
     await AsyncStorage.multiRemove(['accessToken', 'refreshToken', 'userData']);
-    set({ user: null, accessToken: null, isAuthenticated: false, isGuest: false });
+    set({ user: null, accessToken: null, isAuthenticated: false });
   },
 
   updateUserRole: async (role) => {

@@ -25,10 +25,10 @@ export const LanguageSelectionScreen = () => {
 
   return (
     <View style={styles.container}>
-      <CustomHeader EnglishTitle="Language" HindiTitle="भाषा" ShowBackButton />
+      <CustomHeader EnglishTitle="Language" HindiTitle="भाषा" MarathiTitle="भाषा" ShowBackButton />
       <LinearGradient colors={['#F5A623', '#FF6F61']} style={styles.banner}>
-        <Text style={styles.title}>नमस्ते / Welcome</Text>
-        <Text style={styles.subtitle}>Select your preferred language / अपनी पसंदीदा भाषा चुनें</Text>
+        <Text style={styles.title}>नमस्ते / Welcome / स्वागत आहे</Text>
+        <Text style={styles.subtitle}>Select your preferred language / भाषा निवडा</Text>
       </LinearGradient>
 
       <View style={styles.content}>
@@ -62,6 +62,22 @@ export const LanguageSelectionScreen = () => {
             <Text style={styles.langSub}>हिंदी में जारी रखें</Text>
           </View>
           <View style={[styles.indicator, i18n.language === 'hi' && styles.activeIndicator]} />
+        </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={styles.langButton}
+          onPress={() => ChangeAppLanguageAction('mr')}
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel="मराठी - मराठीमध्ये सुरू ठेवा / Marathi"
+          accessibilityHint="Sets the app language to Marathi / अ‍ॅप भाषा मराठीवर सेट करते"
+          accessibilityState={{ selected: i18n.language === 'mr' }}
+        >
+          <View style={styles.btnContent}>
+            <Text style={styles.langName}>मराठी</Text>
+            <Text style={styles.langSub}>मराठीमध्ये सुरू ठेवा</Text>
+          </View>
+          <View style={[styles.indicator, i18n.language === 'mr' && styles.activeIndicator]} />
         </TouchableOpacity>
 
         <TouchableOpacity 

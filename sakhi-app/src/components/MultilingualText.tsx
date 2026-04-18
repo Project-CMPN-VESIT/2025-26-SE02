@@ -8,23 +8,40 @@ import { useAccessibilityStore } from '../store/accessibilityStore';
 interface Props {
   textEn: string;
   textHi: string;
+  textMr?: string;
   style?: StyleProp<TextStyle>;
-  hiStyle?: StyleProp<TextStyle>;
+  secondaryStyle?: StyleProp<TextStyle>;
   showBoth?: boolean;
   numberOfLines?: number;
 }
 
-export const BilingualText: React.FC<Props> = ({
+export const MultilingualText: React.FC<Props> = ({
   textEn,
   textHi,
+  textMr,
   style,
-  hiStyle,
+  secondaryStyle,
   showBoth = false,
   numberOfLines,
 }) => {
   const { i18n } = useTranslation();
   const { fontScale } = useAccessibilityStore();
-  const isHindi = i18n.language === 'hi';
+  
+  const currentLang = i18n.language;
+
+  const getPrimaryText = () => {
+    switch (currentLang) {
+      case 'hi': return textHi || textEn;
+      case 'mr': return textMr || textEn;
+      default: return textEn;
+    }
+  };
+
+  const getSecondaryText = () => {
+    // If showBoth is true, show English for local languages, or Hindi for English
+    if (currentLang === 'en') return textHi;
+    return textEn;
+  };
 
   const dynamicPrimaryStyle: TextStyle = {
     fontSize: (StyleSheet.flatten(style)?.fontSize || Typography.fontSizeBase) * fontScale,
@@ -32,22 +49,26 @@ export const BilingualText: React.FC<Props> = ({
   };
 
   const dynamicSecondaryStyle: TextStyle = {
-    fontSize: (StyleSheet.flatten(hiStyle)?.fontSize || Typography.fontSizeSM) * fontScale,
+    fontSize: (StyleSheet.flatten(secondaryStyle)?.fontSize || Typography.fontSizeSM) * fontScale,
     marginTop: 2 * fontScale,
   };
 
   if (showBoth) {
     return (
       <>
-        <Text style={[styles.primary, dynamicPrimaryStyle, style]} numberOfLines={numberOfLines}>{isHindi ? textHi : textEn}</Text>
-        <Text style={[styles.secondary, dynamicSecondaryStyle, hiStyle]} numberOfLines={numberOfLines}>{isHindi ? textEn : textHi}</Text>
+        <Text style={[styles.primary, dynamicPrimaryStyle, style]} numberOfLines={numberOfLines}>
+          {getPrimaryText()}
+        </Text>
+        <Text style={[styles.secondary, dynamicSecondaryStyle, secondaryStyle]} numberOfLines={numberOfLines}>
+          {getSecondaryText()}
+        </Text>
       </>
     );
   }
 
   return (
     <Text style={[styles.primary, dynamicPrimaryStyle, style]} numberOfLines={numberOfLines}>
-      {isHindi ? textHi : textEn}
+      {getPrimaryText()}
     </Text>
   );
 };

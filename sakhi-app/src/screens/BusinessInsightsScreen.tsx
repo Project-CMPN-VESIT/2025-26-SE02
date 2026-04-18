@@ -6,7 +6,7 @@ import { Spacing, Typography } from '../constants/typography';
 import { CustomHeader } from '../components/CustomHeader';
 import { Card } from '../components/Card';
 import { LineChart } from 'react-native-chart-kit';
-import { BilingualText } from '../components/BilingualText';
+import { MultilingualText } from '../components/MultilingualText';
 import { Ionicons } from '@expo/vector-icons';
 import { useScaledFont } from '../utils/accessibility';
 import api from '../services/api';
@@ -92,7 +92,7 @@ export const BusinessInsightsScreen = () => {
       ) : Analytics ? (
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
           <View style={styles.content}>
-            <BilingualText textEn="Overview" textHi="अवलोकन" style={styles.sectionTitle} />
+            <MultilingualText textEn="Overview" textHi="अवलोकन" style={styles.sectionTitle} />
 
             <View style={styles.statsGrid}>
               <InsightStatCardComponent

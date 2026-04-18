@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
 import { Card } from '../components/Card';
-import { BilingualText } from '../components/BilingualText';
+import { MultilingualText } from '../components/MultilingualText';
 import { Ionicons } from '@expo/vector-icons';
 import { CustomHeader } from '../components/CustomHeader';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -72,19 +72,21 @@ export const BusinessScreen = () => {
   if (!isSeller) {
     return (
       <View style={styles.container}>
-        <CustomHeader EnglishTitle="Business" HindiTitle="व्यापार" />
+        <CustomHeader EnglishTitle="Business" HindiTitle="व्यापार" MarathiTitle="व्यवसाय" />
         <View style={styles.onboardingContainer}>
           <View style={styles.heroIcon}>
             <Ionicons name="briefcase-outline" size={80} color={Colors.primary} />
           </View>
-          <BilingualText
+          <MultilingualText
             textEn="Start Your Own Business"
             textHi="अपना खुद का व्यवसाय शुरू करें"
+            textMr="तुमचा स्वतःचा व्यवसाय सुरू करा"
             style={styles.heroTitle}
           />
-          <BilingualText
+          <MultilingualText
             textEn="Join thousands of women selling their handmade products, tailoring services, and more on Sakhi."
             textHi="सखी पर अपने हस्तनिर्मित उत्पादों, सिलाई सेवाओं और अन्य चीजों को बेचने वाली हजारों महिलाओं से जुड़ें।"
+            textMr="सखीवर त्यांची हाताने बनवलेली उत्पादने, टेलरिंग सेवा आणि बरेच काही विक्री करणाऱ्या हजारो महिलांमध्ये सामील व्हा."
             style={styles.heroSubtitle}
           />
           
@@ -92,9 +94,10 @@ export const BusinessScreen = () => {
             style={styles.startBtn}
             onPress={() => navigation.navigate('BecomeSeller')}
           >
-            <BilingualText
+            <MultilingualText
               textEn="Start a Business"
               textHi="व्यवसाय शुरू करें"
+              textMr="व्यवसाय सुरू करा"
               style={styles.startBtnText}
             />
           </TouchableOpacity>
@@ -103,15 +106,16 @@ export const BusinessScreen = () => {
     );
   }
 
-  const BusinessStatisticCard = ({ labelEn, labelHi, value, icon, color }: any) => (
+  const BusinessStatisticCard = ({ labelEn, labelHi, labelMr, value, icon, color }: any) => (
     <Card style={styles.statCard}>
       <View style={[styles.statIcon, { backgroundColor: color + '20' }]}>
         <Ionicons name={icon} size={20} color={color} />
       </View>
       <Text style={[styles.statValue, { color }]}>{value}</Text>
-      <BilingualText
+      <MultilingualText
         textEn={labelEn}
         textHi={labelHi}
+        textMr={labelMr || labelEn}
         style={styles.statLabel}
       />
     </Card>
@@ -121,9 +125,10 @@ export const BusinessScreen = () => {
     <Card style={styles.productCard} noPadding>
       <Image source={{ uri: item.imageUrl || 'https://via.placeholder.com/150' }} style={styles.productImage} />
       <View style={styles.productInfo}>
-        <BilingualText
+        <MultilingualText
           textEn={item.nameEn}
           textHi={item.nameHi}
+          textMr={item.nameMr}
           style={styles.productName}
           numberOfLines={1}
         />
@@ -140,7 +145,7 @@ export const BusinessScreen = () => {
 
   return (
     <View style={styles.container}>
-      <CustomHeader EnglishTitle="My Business" HindiTitle="मेरा व्यापार" ShowBackButton />
+      <CustomHeader EnglishTitle="My Business" HindiTitle="मेरा व्यापार" MarathiTitle="माझा व्यवसाय" ShowBackButton />
       <FlatList
         data={Products}
         keyExtractor={(item) => item.id}
@@ -150,21 +155,21 @@ export const BusinessScreen = () => {
         ListHeaderComponent={
           <View style={styles.dashboardSection}>
             <View style={styles.sectionHeader}>
-              <BilingualText textEn="Dashboard" textHi="डैशबोर्ड" style={styles.sectionTitle} />
+              <MultilingualText textEn="Dashboard" textHi="डैशबोर्ड" textMr="डॅशबोर्ड" style={styles.sectionTitle} />
             </View>
             <View style={styles.statsGrid}>
-              <BusinessStatisticCard labelEn="Total Revenue" labelHi="कुल राजस्व" value={`₹${Analytics.totalRevenue}`} icon="cash-outline" color={Colors.primary} />
-              <BusinessStatisticCard labelEn="Total Orders" labelHi="कुल ऑर्डर" value={Analytics.totalOrders} icon="cart-outline" color={Colors.secondary} />
+              <BusinessStatisticCard labelEn="Total Revenue" labelHi="कुल राजस्व" labelMr="एकूण महसूल" value={`₹${Analytics.totalRevenue}`} icon="cash-outline" color={Colors.primary} />
+              <BusinessStatisticCard labelEn="Total Orders" labelHi="कुल ऑर्डर" labelMr="एकूण ऑर्डर" value={Analytics.totalOrders} icon="cart-outline" color={Colors.secondary} />
             </View>
 
             <View style={styles.sectionHeader}>
-              <BilingualText textEn="Your Products" textHi="आपके उत्पाद" style={styles.sectionTitle} />
+              <MultilingualText textEn="Your Products" textHi="आपके उत्पाद" textMr="तुमची उत्पादने" style={styles.sectionTitle} />
               <TouchableOpacity
                 style={styles.addBtn}
                 onPress={() => navigation.navigate('AddProduct')}
               >
                 <Ionicons name="add" size={20} color={Colors.white} />
-                <BilingualText textEn="Add New" textHi="नया जोड़ें" style={styles.addBtnText} />
+                <MultilingualText textEn="Add New" textHi="नया जोड़ें" textMr="नवीन जोडा" style={styles.addBtnText} />
               </TouchableOpacity>
             </View>
           </View>
@@ -175,9 +180,10 @@ export const BusinessScreen = () => {
         ListEmptyComponent={
           <View style={styles.emptyProducts}>
              <Ionicons name="cube-outline" size={48} color={Colors.grey} />
-             <BilingualText 
+             <MultilingualText 
                textEn="You haven't listed any products yet." 
                textHi="आपने अभी तक कोई उत्पाद सूचीबद्ध नहीं किया है।" 
+               textMr="तुम्ही अद्याप कोणतेही उत्पादन सूचीबद्ध केलेले नाही."
                style={styles.emptyText} 
              />
           </View>

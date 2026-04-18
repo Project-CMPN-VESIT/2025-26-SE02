@@ -9,7 +9,7 @@ import { Colors } from '../constants/colors';
 import { Spacing, Typography } from '../constants/typography';
 import { Card } from '../components/Card';
 import { ProgressBar } from '../components/ProgressBar';
-import { BilingualText } from '../components/BilingualText';
+import { MultilingualText } from '../components/MultilingualText';
 import { useAuthStore } from '../store/authStore';
 import { MOCK_USER, MOCK_COURSES } from '../data/mockData';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +17,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { CustomHeader } from '../components/CustomHeader';
 import { useScaledFont } from '../utils/accessibility';
 import * as ImagePicker from 'expo-image-picker';
+import { getMyEnrolledCourses } from '../services/skills.service';
 
 const { width } = Dimensions.get('window');
 const PHONE_REGEX = /^[6-9]\d{9}$/;
@@ -39,6 +40,19 @@ export const ProfileScreen = () => {
   const [nameError, setNameError] = useState('');
   const [phoneError, setPhoneError] = useState('');
   const [pinError, setPinError] = useState('');
+  const [enrolledCourses, setEnrolledCourses] = useState<any[]>([]);
+  const [loadingCourses, setLoadingCourses] = useState(true);
+
+  React.useEffect(() => {
+    if (user && user.id !== 'guest') {
+      getMyEnrolledCourses()
+        .then(setEnrolledCourses)
+        .catch(console.error)
+        .finally(() => setLoadingCourses(false));
+    } else {
+      setLoadingCourses(false);
+    }
+  }, [user]);
 
   const ActiveUserProfile = user?.id === 'guest' ? MOCK_USER : user || MOCK_USER;
 
@@ -77,7 +91,7 @@ export const ProfileScreen = () => {
 
   const openEditModal = () => {
     setEditName(ActiveUserProfile.profile?.fullName || '');
-    setEditPhone(ActiveUserProfile.phoneNumber || '');
+    setEditPhone(ActiveUserProfile.email || '');
     setEditPin('');
     setEditProfilePic(profilePic);
     setNameError('');
@@ -109,7 +123,7 @@ export const ProfileScreen = () => {
 
   return (
     <View style={styles.container}>
-      <CustomHeader EnglishTitle="Profile" HindiTitle="प्रोफाइल" />
+      <CustomHeader EnglishTitle="Profile" HindiTitle="प्रोफाइल" MarathiTitle="प्रोफाइल" />
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
         <View style={styles.profileHeaderSection}>
           <Image
@@ -131,7 +145,7 @@ export const ProfileScreen = () => {
               onPress={openEditModal}
             >
               <Ionicons name="pencil-outline" size={14} color={Colors.white} />
-              <BilingualText textEn="Edit Profile" textHi="प्रोफाइल संपादित करें" style={styles.editProfileBtnText} />
+              <MultilingualText textEn="Edit Profile" textHi="प्रोफाइल संपादित करें" textMr="प्रोफाइल संपादित करा" style={styles.editProfileBtnText} />
             </TouchableOpacity>
           </View>
         </View>
@@ -144,33 +158,53 @@ export const ProfileScreen = () => {
 
         <View style={styles.tabContent}>
           {ActiveTabCategory === 'skills' && (
-            MOCK_COURSES.filter(c => c.enrolled).map(course => (
-              <Card key={course.id} style={styles.courseCard}>
-                <View style={styles.courseHeader}>
-                  <BilingualText
-                    textEn={course.title_en}
-                    textHi={course.title_hi}
-                    style={styles.courseTitle}
-                  />
-                  {course.certified && (
-                    <View style={styles.certifiedBadge}>
-                      <Ionicons name="checkmark-circle" size={14} color={Colors.success} />
-                      <Text style={styles.certifiedText}>{AppTranslations('certified')}</Text>
-                    </View>
-                  )}
-                </View>
-                <ProgressBar progress={course.progress} color={course.certified ? Colors.success : Colors.primary} />
-                <Text style={styles.progressPct}>{course.progress}%</Text>
-              </Card>
-            ))
+            enrolledCourses.length > 0 ? (
+              enrolledCourses.map(course => (
+                <Card key={course.id} style={styles.courseCard}>
+                  <View style={styles.courseHeader}>
+                    <MultilingualText
+                      textEn={course.titleEn}
+                      textHi={course.titleHi}
+                      textMr={course.titleMr}
+                      style={styles.courseTitle}
+                    />
+                    {course.isCompleted && (
+                      <View style={styles.certifiedBadge}>
+                        <Ionicons name="checkmark-circle" size={14} color={Colors.success} />
+                        <Text style={styles.certifiedText}>{AppTranslations('certified')}</Text>
+                      </View>
+                    )}
+                  </View>
+                  <ProgressBar progress={(course.progress || 0) / 100} color={course.isCompleted ? Colors.success : Colors.primary} />
+                  <Text style={styles.progressPct}>{course.progress}%</Text>
+                </Card>
+              ))
+            ) : (
+              <View style={styles.emptyState}>
+                <Ionicons name="school-outline" size={64} color={Colors.grey} />
+                <MultilingualText 
+                  textEn="You haven't enrolled in any courses yet" 
+                  textHi="आपने अभी तक किसी भी कोर्स में नामांकन नहीं किया है" 
+                  textMr="तुम्ही अजून कोणत्याही कोर्सेसाठी नोंदणी केलेली नाही"
+                  style={styles.emptyText} 
+                />
+                <TouchableOpacity
+                  style={styles.primaryBtn}
+                  onPress={() => navigation.navigate('Skills')}
+                >
+                  <Text style={styles.primaryBtnText}>{AppTranslations('exploreCourses')}</Text>
+                </TouchableOpacity>
+              </View>
+            )
           )}
 
           {ActiveTabCategory === 'products' && (
             <View style={styles.emptyState}>
               <Ionicons name="cart-outline" size={64} color={Colors.grey} />
-              <BilingualText 
+              <MultilingualText 
                 textEn="Start listing your products to grow your business" 
                 textHi="अपने व्यवसाय को बढ़ाने के लिए अपने उत्पादों को सूचीबद्ध करना शुरू करें" 
+                textMr="तुमचा व्यवसाय वाढवण्यासाठी तुमची उत्पादने सूचीबद्ध करण्यास सुरवात करा"
                 style={styles.emptyText} 
               />
               <TouchableOpacity
@@ -198,13 +232,14 @@ export const ProfileScreen = () => {
                 onPress={() => navigation.navigate('CertificateView')}
               >
                 <Ionicons name="ribbon-outline" size={22} color={Colors.primary} />
-                <BilingualText textEn="My Certificates" textHi="मेरे प्रमाणपत्र" style={styles.settingsText} />
+                <MultilingualText textEn="My Certificates" textHi="मेरे प्रमाणपत्र" textMr="माझी प्रमाणपत्रे" style={styles.settingsText} />
                 <Ionicons name="chevron-forward" size={18} color={Colors.grey} />
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.settingsItem}
                 onPress={() => {
-                  const newLang = i18n.language === 'en' ? 'hi' : 'en';
+                  const current = i18n.language;
+                  const newLang = current === 'en' ? 'hi' : current === 'hi' ? 'mr' : 'en';
                   i18n.changeLanguage(newLang);
                 }}
               >
@@ -238,7 +273,7 @@ export const ProfileScreen = () => {
         >
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <BilingualText textEn="Edit Profile" textHi="प्रोफाइल संपादित करें" style={styles.modalTitle} />
+              <MultilingualText textEn="Edit Profile" textHi="प्रोफाइल संपादित करें" textMr="प्रोफाइल संपादित करा" style={styles.modalTitle} />
               <TouchableOpacity onPress={() => setEditModalVisible(false)}>
                 <Ionicons name="close" size={24} color={Colors.textPrimary} />
               </TouchableOpacity>

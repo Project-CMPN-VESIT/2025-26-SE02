@@ -12,6 +12,8 @@ import {
   createLesson,
   updateLesson,
   deleteLesson,
+  getQuiz,
+  upsertQuiz,
   createHealthCategory,
   listHealthCategories,
   updateHealthCategory,
@@ -52,6 +54,8 @@ router.get('/lessons', listLessons);
 router.post('/lessons', createLesson);
 router.patch('/lessons/:id', updateLesson);
 router.delete('/lessons/:id', deleteLesson);
+router.get('/lessons/:id/quiz', getQuiz);
+router.put('/lessons/:id/quiz', upsertQuiz);
 
 // Health content
 router.get('/health-categories', listHealthCategories);

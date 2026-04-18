@@ -66,6 +66,16 @@ export const adminDeleteLesson = async (id: string) => {
   return response.data;
 };
 
+export const adminGetQuiz = async (lessonId: string) => {
+  const response = await api.get(`/admin/lessons/${lessonId}/quiz`);
+  return response.data;
+};
+
+export const adminUpsertQuiz = async (lessonId: string, data: { questions: any[]; passingScore?: number }) => {
+  const response = await api.put(`/admin/lessons/${lessonId}/quiz`, data);
+  return response.data;
+};
+
 // ─── Health ───────────────────────────────────────────────────────────────────
 
 export const adminCreateHealthCategory = async (data: any) => {

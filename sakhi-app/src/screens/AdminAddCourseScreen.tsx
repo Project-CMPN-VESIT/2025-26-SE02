@@ -18,8 +18,10 @@ export const AdminAddCourseScreen = () => {
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
   const [titleEn, setTitleEn] = useState(editItem?.titleEn || '');
   const [titleHi, setTitleHi] = useState(editItem?.titleHi || '');
+  const [titleMr, setTitleMr] = useState(editItem?.titleMr || '');
   const [descriptionEn, setDescriptionEn] = useState(editItem?.descriptionEn || '');
   const [descriptionHi, setDescriptionHi] = useState(editItem?.descriptionHi || '');
+  const [descriptionMr, setDescriptionMr] = useState(editItem?.descriptionMr || '');
   const [thumbnailUrl, setThumbnailUrl] = useState(editItem?.thumbnailUrl || '');
   const [videoUrl, setVideoUrl] = useState(editItem?.videoUrl || '');
   const [isLoading, setIsLoading] = useState(false);
@@ -39,15 +41,18 @@ export const AdminAddCourseScreen = () => {
 
   const handleSubmit = async () => {
     if (!selectedCategory) { Alert.alert('Error', 'Please select a category.'); return; }
-    if (!titleEn.trim() || !titleHi.trim()) { Alert.alert('Error', 'English and Hindi titles are required.'); return; }
+    if (!titleEn.trim() || !titleHi.trim() || !titleMr.trim()) { Alert.alert('Error', 'Titles in all languages (English, Hindi, Marathi) are required.'); return; }
+    if (!descriptionEn.trim() || !descriptionHi.trim() || !descriptionMr.trim()) { Alert.alert('Error', 'Descriptions in all languages (English, Hindi, Marathi) are required.'); return; }
     try {
       setIsLoading(true);
       const data = {
         categoryId: selectedCategory.id,
         titleEn: titleEn.trim(),
         titleHi: titleHi.trim(),
+        titleMr: titleMr.trim(),
         descriptionEn: descriptionEn.trim(),
         descriptionHi: descriptionHi.trim(),
+        descriptionMr: descriptionMr.trim(),
         thumbnailUrl: thumbnailUrl.trim(),
         videoUrl: videoUrl.trim(),
       };
@@ -60,7 +65,11 @@ export const AdminAddCourseScreen = () => {
       } else {
         await adminCreateCourse(data);
         Alert.alert('Success! ✅', `Course "${titleEn}" created successfully.`, [
-          { text: 'Add Another', onPress: () => { setTitleEn(''); setTitleHi(''); setDescriptionEn(''); setDescriptionHi(''); setThumbnailUrl(''); setVideoUrl(''); setSelectedCategory(null); } },
+          { text: 'Add Another', onPress: () => { 
+            setTitleEn(''); setTitleHi(''); setTitleMr(''); 
+            setDescriptionEn(''); setDescriptionHi(''); setDescriptionMr(''); 
+            setThumbnailUrl(''); setVideoUrl(''); setSelectedCategory(null); 
+          } },
           { text: 'Go Back', onPress: () => navigation.goBack() },
         ]);
       }
@@ -96,15 +105,17 @@ export const AdminAddCourseScreen = () => {
 
         <Text style={styles.label}>{editItem ? 'Edit English Title' : 'Course Title (English)'} *</Text>
         <TextInput style={styles.input} placeholder="e.g. Basic Stitching" value={titleEn} onChangeText={setTitleEn} />
-
         <Text style={styles.label}>{editItem ? 'Edit Hindi Title' : 'Course Title (Hindi)'} *</Text>
         <TextInput style={styles.input} placeholder="e.g. बुनियादी सिलाई" value={titleHi} onChangeText={setTitleHi} />
+        <Text style={styles.label}>{editItem ? 'Edit Marathi Title' : 'Course Title (Marathi)'} *</Text>
+        <TextInput style={styles.input} placeholder="उदा. मूलभूत शिवणकाम" value={titleMr} onChangeText={setTitleMr} />
 
-        <Text style={styles.label}>Description (English)</Text>
+        <Text style={styles.label}>Description (English) *</Text>
         <TextInput style={[styles.input, styles.multiline]} placeholder="Describe this course in English" value={descriptionEn} onChangeText={setDescriptionEn} multiline numberOfLines={3} />
-
-        <Text style={styles.label}>Description (Hindi)</Text>
+        <Text style={styles.label}>Description (Hindi) *</Text>
         <TextInput style={[styles.input, styles.multiline]} placeholder="इस कोर्स का हिंदी में वर्णन करें" value={descriptionHi} onChangeText={setDescriptionHi} multiline numberOfLines={3} />
+        <Text style={styles.label}>Description (Marathi) *</Text>
+        <TextInput style={[styles.input, styles.multiline]} placeholder="या कोर्सचे मराठीत वर्णन करा" value={descriptionMr} onChangeText={setDescriptionMr} multiline numberOfLines={3} />
 
         <Text style={styles.label}>Thumbnail URL (optional)</Text>
         <TextInput style={styles.input} placeholder="https://..." value={thumbnailUrl} onChangeText={setThumbnailUrl} autoCapitalize="none" />

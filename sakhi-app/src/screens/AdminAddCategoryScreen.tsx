@@ -11,13 +11,14 @@ export const AdminAddCategoryScreen = () => {
 
   const [nameEn, setNameEn] = useState(editItem?.nameEn || '');
   const [nameHi, setNameHi] = useState(editItem?.nameHi || '');
+  const [nameMr, setNameMr] = useState(editItem?.nameMr || '');
   const [description, setDescription] = useState(editItem?.description || '');
   const [imageUrl, setImageUrl] = useState(editItem?.imageUrl || '');
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async () => {
-    if (!nameEn.trim() || !nameHi.trim()) {
-      Alert.alert('Error', 'English and Hindi names are required.');
+    if (!nameEn.trim() || !nameHi.trim() || !nameMr.trim()) {
+      Alert.alert('Error', 'Names in all languages (English, Hindi, Marathi) are required.');
       return;
     }
     try {
@@ -25,6 +26,7 @@ export const AdminAddCategoryScreen = () => {
       const data = {
         nameEn: nameEn.trim(),
         nameHi: nameHi.trim(),
+        nameMr: nameMr.trim(),
         description: description.trim(),
         imageUrl: imageUrl.trim()
       };
@@ -37,7 +39,7 @@ export const AdminAddCategoryScreen = () => {
       } else {
         await adminCreateCategory(data);
         Alert.alert('Success! ✅', `Category "${nameEn}" created successfully.`, [
-          { text: 'Add Another', onPress: () => { setNameEn(''); setNameHi(''); setDescription(''); setImageUrl(''); } },
+          { text: 'Add Another', onPress: () => { setNameEn(''); setNameHi(''); setNameMr(''); setDescription(''); setImageUrl(''); } },
           { text: 'Go Back', onPress: () => navigation.goBack() },
         ]);
       }
@@ -68,6 +70,8 @@ export const AdminAddCategoryScreen = () => {
 
         <Text style={styles.label}>Category Name (Hindi) *</Text>
         <TextInput style={styles.input} placeholder="e.g. सिलाई" value={nameHi} onChangeText={setNameHi} />
+        <Text style={styles.label}>Category Name (Marathi) *</Text>
+        <TextInput style={styles.input} placeholder="उदा. शिवणकाम" value={nameMr} onChangeText={setNameMr} />
 
         <Text style={styles.label}>Description (optional)</Text>
         <TextInput style={[styles.input, styles.multiline]} placeholder="Brief description of this category" value={description} onChangeText={setDescription} multiline numberOfLines={3} />

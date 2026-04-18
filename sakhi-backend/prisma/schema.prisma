@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 // --- User Management ---
@@ -74,6 +75,7 @@ model SkillCategory {
   id          String   @id @default(uuid())
   nameEn      String
   nameHi      String
+  nameMr      String
   description String?
   imageUrl    String?
   courses     Course[]
@@ -85,8 +87,10 @@ model Course {
   category      SkillCategory  @relation(fields: [categoryId], references: [id])
   titleEn       String
   titleHi       String
+  titleMr       String
   descriptionEn String?
   descriptionHi String?
+  descriptionMr String?
   thumbnailUrl  String?
   videoUrl      String?
   lessons       Lesson[]
@@ -96,11 +100,13 @@ model Course {
 model Lesson {
   id              String           @id @default(uuid())
   courseId        String
-  course          Course           @relation(fields: [courseId], references: [id])
+  course          Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
   titleEn         String
   titleHi         String
+  titleMr         String
   contentEn       String?          @db.Text
   contentHi       String?          @db.Text
+  contentMr       String?          @db.Text
   videoUrl        String?
   order           Int
   quiz            Quiz?
@@ -110,7 +116,7 @@ model Lesson {
 model Quiz {
   id        String   @id @default(uuid())
   lessonId  String   @unique
-  lesson    Lesson   @relation(fields: [lessonId], references: [id])
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   questions Json     // Array of { question, options, correctAnswer }
   passingScore Int   @default(70) // percentage required to pass
 }
@@ -120,7 +126,7 @@ model LessonProgress {
   userId      String
   user        User     @relation(fields: [userId], references: [id])
   lessonId    String
-  lesson      Lesson   @relation(fields: [lessonId], references: [id])
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   completedAt DateTime @default(now())
 
   @@unique([userId, lessonId])
@@ -131,9 +137,10 @@ model UserCourseProgress {
   userId      String
   user        User     @relation(fields: [userId], references: [id])
   courseId    String
-  course      Course   @relation(fields: [courseId], references: [id])
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   isCompleted Boolean  @default(false)
   progress    Float    @default(0)
+  createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@unique([userId, courseId])
@@ -172,12 +179,15 @@ model Product {
   id            String            @id @default(uuid())
   sellerId      String
   seller        MarketplaceSeller @relation(fields: [sellerId], references: [id])
-  nameEn        String
+  nameEn        String            @unique
   nameHi        String
+  nameMr        String
   price         Float
   imageUrl      String?
   imagePublicId String?
-  description   String?
+  descriptionEn String?
+  descriptionHi String?
+  descriptionMr String?
   category      String?
   stock         Int               @default(0)
   createdAt     DateTime          @default(now())
@@ -199,9 +209,9 @@ model Order {
 model OrderItem {
   id        String  @id @default(uuid())
   orderId   String
-  order     Order   @relation(fields: [orderId], references: [id])
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId String
-  product   Product @relation(fields: [productId], references: [id])
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   quantity  Int
   price     Float
 }
@@ -231,7 +241,7 @@ model Post {
 model Comment {
   id        String   @id @default(uuid())
   postId    String
-  post      Post     @relation(fields: [postId], references: [id])
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
   userId    String
   user      User     @relation(fields: [userId], references: [id])
   content   String
@@ -241,7 +251,7 @@ model Comment {
 model Like {
   id     String @id @default(uuid())
   postId String
-  post   Post   @relation(fields: [postId], references: [id])
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
   userId String
   user   User   @relation(fields: [userId], references: [id])
 
@@ -252,8 +262,9 @@ model Like {
 
 model HealthCategory {
   id          String          @id @default(uuid())
-  nameEn      String
+  nameEn      String          @unique
   nameHi      String
+  nameMr      String
   imageUrl    String?
   articles    HealthArticle[]
 }
@@ -262,11 +273,17 @@ model HealthArticle {
   id          String         @id @default(uuid())
   categoryId  String
   category    HealthCategory @relation(fields: [categoryId], references: [id])
-  titleEn     String
+  titleEn     String         @unique
   titleHi     String
+  titleMr     String
+  descriptionEn String?
+  descriptionHi String?
+  descriptionMr String?
   contentEn   String         @db.Text
   contentHi   String         @db.Text
+  contentMr   String         @db.Text
   imageUrl    String?
+  link        String?        // Added for external articles
   createdAt   DateTime       @default(now())
 }
 
@@ -274,13 +291,18 @@ model HealthArticle {
 
 model Scheme {
   id            String   @id @default(uuid())
-  titleEn       String
+  titleEn       String   @unique
   titleHi       String
+  titleMr       String
   descriptionEn String   @db.Text
   descriptionHi String   @db.Text
-  link          String?
+  descriptionMr String   @db.Text
+  link          String?  // Map to official_url
   imageUrl      String?
   category      String?
+  eligibility   Json?    // Detailed list of eligibility criteria
+  documents     Json?    // Array of required documents
+  steps         Json?    // List of application steps
   createdAt     DateTime @default(now())
 }
 

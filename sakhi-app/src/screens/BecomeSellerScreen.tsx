@@ -5,17 +5,17 @@ import { Spacing, Typography } from '../constants/typography';
 import { CustomHeader } from '../components/CustomHeader';
 import { useNavigation } from '@react-navigation/native';
 import { useScaledFont } from '../utils/accessibility';
-import { BilingualText } from '../components/BilingualText';
+import { MultilingualText } from '../components/MultilingualText';
 import { marketplaceService } from '../services/marketplace.service';
 import { useAuthStore } from '../store/authStore';
 import { Ionicons } from '@expo/vector-icons';
 
 const CATEGORIES = [
-  { id: 'tailoring', en: 'Tailoring', hi: 'सिलाई' },
-  { id: 'crafts', en: 'Crafts', hi: 'शिल्प' },
-  { id: 'food', en: 'Food Processing', hi: 'खाद्य प्रसंस्करण' },
-  { id: 'digital', en: 'Digital Basics', hi: 'डिजिटल कौशल' },
-  { id: 'agriculture', en: 'Agriculture', hi: 'कृषि' },
+  { id: 'tailoring', en: 'Tailoring', hi: 'सिलाई', mr: 'टेलरिंग' },
+  { id: 'crafts', en: 'Crafts', hi: 'शिल्प', mr: 'हस्तकला' },
+  { id: 'food', en: 'Food Processing', hi: 'खाद्य प्रसंस्करण', mr: 'अन्न प्रक्रिया' },
+  { id: 'digital', en: 'Digital Basics', hi: 'डिजिटल कौशल', mr: 'डिजिटल कौशल्ये' },
+  { id: 'agriculture', en: 'Agriculture', hi: 'कृषि', mr: 'कृषी' },
 ];
 
 export const BecomeSellerScreen = () => {
@@ -81,7 +81,7 @@ export const BecomeSellerScreen = () => {
   if (Status === 'LOADING') {
     return (
       <View style={styles.container}>
-        <CustomHeader EnglishTitle="Start Business" HindiTitle="व्यवसाय शुरू करें" ShowBackButton />
+        <CustomHeader EnglishTitle="Start Business" HindiTitle="व्यवसाय शुरू करें" MarathiTitle="व्यवसाय सुरू करा" ShowBackButton />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
           <ActivityIndicator size="large" color={Colors.primary} />
         </View>
@@ -92,12 +92,13 @@ export const BecomeSellerScreen = () => {
   if (Status === 'PENDING') {
     return (
       <View style={styles.container}>
-        <CustomHeader EnglishTitle="Application Status" HindiTitle="आवेदन स्थिति" ShowBackButton />
+        <CustomHeader EnglishTitle="Application Status" HindiTitle="आवेदन स्थिति" MarathiTitle="अर्जाची स्थिती" ShowBackButton />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.xl }}>
           <Ionicons name="time-outline" size={80} color={Colors.primary} style={{ marginBottom: 20 }} />
-          <BilingualText
+          <MultilingualText
             textEn="Under Review"
             textHi="समीक्षा के अधीन"
+            textMr="पुनरावलोकनाखाली"
             style={[styles.label, { textAlign: 'center' }]}
           />
           <Text style={{ textAlign: 'center', color: Colors.textSecondary, marginTop: 10, fontSize: 16 }}>
@@ -111,12 +112,13 @@ export const BecomeSellerScreen = () => {
   if (Status === 'APPROVED') {
     return (
       <View style={styles.container}>
-        <CustomHeader EnglishTitle="Application Status" HindiTitle="आवेदन स्थिति" ShowBackButton />
+        <CustomHeader EnglishTitle="Application Status" HindiTitle="आवेदन स्थिति" MarathiTitle="अर्जाची स्थिती" ShowBackButton />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.xl }}>
           <Ionicons name="checkmark-circle" size={80} color={Colors.success} style={{ marginBottom: 20 }} />
-          <BilingualText
+          <MultilingualText
             textEn="Application Approved"
             textHi="आवेदन स्वीकृत"
+            textMr="अर्ज मंजूर झाला"
             style={[styles.label, { textAlign: 'center' }]}
           />
           <Text style={{ textAlign: 'center', color: Colors.textSecondary, marginTop: 10, fontSize: 16 }}>
@@ -129,7 +131,7 @@ export const BecomeSellerScreen = () => {
 
   return (
     <View style={styles.container}>
-      <CustomHeader EnglishTitle="Start Business" HindiTitle="व्यवसाय शुरू करें" ShowBackButton />
+      <CustomHeader EnglishTitle="Start Business" HindiTitle="व्यवसाय शुरू करें" MarathiTitle="व्यवसाय सुरू करा" ShowBackButton />
       
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {Status === 'REJECTED' && (
@@ -138,13 +140,14 @@ export const BecomeSellerScreen = () => {
           </View>
         )}
 
-        <BilingualText
+        <MultilingualText
           textEn="Tell us about your business"
           textHi="हमें अपने व्यवसाय के बारे में बताएं"
+          textMr="आम्हाला तुमच्या व्यवसायाबद्दल सांगा"
           style={styles.label}
         />
         
-        <BilingualText textEn="Business Name" textHi="व्यवसाय का नाम" style={styles.inputLabel} />
+        <MultilingualText textEn="Business Name" textHi="व्यवसाय का नाम" textMr="व्यवसायाचे नाव" style={styles.inputLabel} />
         <TextInput
           style={styles.input}
           placeholder="e.g. Priya's Tailoring"
@@ -152,7 +155,7 @@ export const BecomeSellerScreen = () => {
           onChangeText={setBusinessName}
         />
 
-        <BilingualText textEn="About your business" textHi="आपके व्यवसाय के बारे में" style={styles.inputLabel} />
+        <MultilingualText textEn="About your business" textHi="आपके व्यवसाय के बारे में" textMr="तुमच्या व्यवसायाबद्दल" style={styles.inputLabel} />
         <TextInput
           style={[styles.input, styles.textArea]}
           placeholder="Describe what you sell..."
@@ -162,7 +165,7 @@ export const BecomeSellerScreen = () => {
           onChangeText={setDescription}
         />
 
-        <BilingualText textEn="Category" textHi="श्रेणी" style={styles.inputLabel} />
+        <MultilingualText textEn="Category" textHi="श्रेणी" textMr="वर्ग" style={styles.inputLabel} />
         <View style={styles.categoryContainer}>
           {CATEGORIES.map((cat) => (
             <TouchableOpacity
@@ -173,9 +176,10 @@ export const BecomeSellerScreen = () => {
               ]}
               onPress={() => setSelectedCategory(cat.id)}
             >
-              <BilingualText
+              <MultilingualText
                 textEn={cat.en}
                 textHi={cat.hi}
+                textMr={cat.mr}
                 style={[
                   styles.categoryText,
                   SelectedCategory === cat.id && styles.selectedCategoryText
@@ -193,9 +197,10 @@ export const BecomeSellerScreen = () => {
           {IsSubmitting ? (
             <ActivityIndicator color={Colors.white} />
           ) : (
-            <BilingualText
+            <MultilingualText
               textEn="Initialize Business"
               textHi="व्यवसाय शुरू करें"
+              textMr="व्यवसाय सुरू करा"
               style={styles.submitBtnText}
             />
           )}
